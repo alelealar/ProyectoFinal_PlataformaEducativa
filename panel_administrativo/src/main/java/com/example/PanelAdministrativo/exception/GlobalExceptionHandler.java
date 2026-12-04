@@ -76,6 +76,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Captura excepciones con estado HTTP explícito lanzadas desde los controladores REST
+     * (como credenciales inválidas 401, recursos no encontrados 404 o solicitudes inválidas 400),
+     * preservando su código de estado original en lugar de convertirlas en un error interno 500.
+     *
+     * @param ex Excepción que contiene el código de estado HTTP y el motivo del error.
+     * @return Respuesta HTTP con el código de estado correspondiente y el detalle en {@link ErrorDTO}.
+     */
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorDTO> manejarResponseStatus(org.springframework.web.server.ResponseStatusException ex) {
+        ErrorDTO errorDTO = new ErrorDTO(
+                ex.getReason() != null ? ex.getReason() : "Error en la solicitud",
+                List.of(ex.getMessage()),
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(errorDTO, ex.getStatusCode());
+    }
+
+    /**
      * Captura fallos de autenticación por credenciales incorrectas durante el inicio de sesión en la API.
      *
      * @param ex Excepción de credenciales inválidas.

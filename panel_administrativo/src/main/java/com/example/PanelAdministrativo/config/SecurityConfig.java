@@ -36,7 +36,12 @@ public class SecurityConfig {
                 // Solo aplica a peticiones que empiezan con /api
                 .securityMatcher("/api/**")
 
-                // Habilita CORS únicamente para /api/** usando la configuración definida en corsConfigurationSource()
+                /*
+                 * CORS (Cross-Origin Resource Sharing):
+                 * Permite que el Storefront (que corre en otro puerto, ej. Live/Five Server en http://localhost:5500)
+                 * pueda hacer peticiones fetch a esta API (http://localhost:8080/api/**).
+                 * Solo se activa en esta cadena (/api/**) para no exponer el panel administrativo web.
+                 */
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 /*
@@ -72,6 +77,13 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Define las reglas de origen cruzado (CORS) exclusivamente para /api/**:
+     * - Orígenes: se leen desde application.properties (app.cors.allowed-origins) para no dejar URLs fijas en código.
+     * - Métodos: los verbos REST permitidos más OPTIONS para las consultas preflight del navegador.
+     * - Headers: Authorization (para el token JWT), Content-Type (JSON) y Accept.
+     * - allowCredentials(false): porque usamos JWT en el header Authorization, no cookies de sesión.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();

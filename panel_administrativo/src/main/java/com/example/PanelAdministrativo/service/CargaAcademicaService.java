@@ -118,6 +118,19 @@ public class CargaAcademicaService {
                 throw new BusinessRuleException("La clase " + clase.getClave() + " ya no tiene cupo disponible.");
             }
 
+            List<Clase> clasesAValidarContraHorario = new ArrayList<>();
+            for (Inscripcion ins : activasActuales) {
+                if (ins.getEstado() != EstadoInscripcion.BAJA) {
+                    clasesAValidarContraHorario.add(ins.getClase());
+                }
+            }
+            for (Long idPrevio : idsProcesados) {
+                if (!idPrevio.equals(clase.getId())) {
+                    claseRepository.findById(idPrevio).ifPresent(clasesAValidarContraHorario::add);
+                }
+            }
+            validarSinEmpalmeHorario(clase, clasesAValidarContraHorario);
+
             Inscripcion nueva = new Inscripcion();
             nueva.setAlumno(alumno);
             nueva.setClase(clase);
@@ -201,5 +214,36 @@ public class CargaAcademicaService {
                 clase.getCupoMaximo(),
                 clase.getCupoDisponible(),
                 horarios);
+    }
+
+    private void validarSinEmpalmeHorario(Clase nuevaClase, List<Clase> clasesExistentes) {
+        if (nuevaClase.getHorarios() == null || nuevaClase.getHorarios().isEmpty()) {
+            return;
+        }
+
+        for (HorarioClase nuevoHorario : nuevaClase.getHorarios()) {
+            if (nuevoHorario.getDias() == null || nuevoHorario.getHoraEntrada() == null || nuevoHorario.getHoraSalida() == null) {
+                continue;
+            }
+            for (Clase existente : clasesExistentes) {
+                if (existente.getHorarios() == null) {
+                    continue;
+                }
+                for (HorarioClase horarioExistente : existente.getHorarios()) {
+                    if (horarioExistente.getDias() == null || horarioExistente.getHoraEntrada() == null || horarioExistente.getHoraSalida() == null) {
+                        continue;
+                    }
+                    boolean mismoDia = nuevoHorario.getDias().equals(horarioExistente.getDias());
+                    boolean seTraslapan = nuevoHorario.getHoraEntrada().isBefore(horarioExistente.getHoraSalida()) && nuevoHorario.getHoraSalida().isAfter(horarioExistente.getHoraEntrada());
+
+                    if (mismoDia && seTraslapan) {
+                        throw new BusinessRuleException(
+                                "El horario de " + nuevaClase.getClave() + " se empalma con " + existente.getClave()
+                                        + " (" + nuevoHorario.getDias() + " " + horarioExistente.getHoraEntrada()
+                                        + "-" + horarioExistente.getHoraSalida() + ").");
+                    }
+                }
+            }
+        }
     }
 }
