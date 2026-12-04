@@ -31,3 +31,6 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 # Configuración JWT (expiración de 1 hora = 3600000 ms; máximo permitido: 2 horas)
 jwt.secret=cambia-esta-clave-secreta-por-una-de-al-menos-32-caracteres
 jwt.expiracion-ms=3600000
+
+# Configuracion CORS para el Storefront (Live Server)
+app.cors.allowed-origins=http://localhost:5500,http://127.0.0.1:5500
