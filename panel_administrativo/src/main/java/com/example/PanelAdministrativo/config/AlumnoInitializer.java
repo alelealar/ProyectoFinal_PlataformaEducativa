@@ -44,7 +44,7 @@ public class AlumnoInitializer implements CommandLineRunner {
                 .apellidoMaterno("Prueba")
                 .correo("valeria.prueba@potros.itson.edu.mx")
                 .correoInstitucional("valeria.prueba@potros.itson.edu.mx")
-                .contraseña("123456")
+                .contrasena("123456")
                 .telefono("6441234567")
                 .rol(Rol.ALUMNO)
                 .matricula(matriculaPrueba)

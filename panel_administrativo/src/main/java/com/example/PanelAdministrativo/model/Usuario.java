@@ -6,13 +6,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Clase base para la gestión de usuarios del sistema.
@@ -47,7 +43,7 @@ public class Usuario {
     private String correoInstitucional;
 
     @NotBlank(message = "La contraseña no puede estar vacia")
-    private String contraseña;
+    private String contrasena;
 
     @Pattern(regexp = "^\\d{10}$", message = "Formato de teléfono no válido")
     private String telefono;

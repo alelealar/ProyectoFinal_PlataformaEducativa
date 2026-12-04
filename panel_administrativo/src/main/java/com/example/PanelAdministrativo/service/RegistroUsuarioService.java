@@ -97,7 +97,7 @@ public class RegistroUsuarioService {
         usuario.setApellidoMaterno(nombre[2]);
         usuario.setCorreo(correo);
         usuario.setCorreoInstitucional(correo);
-        usuario.setContraseña(passwordEncoder.encode(passwordTemporal));
+        usuario.setContrasena(passwordEncoder.encode(passwordTemporal));
         usuario.setRol(rol);
         usuarioRepository.save(usuario);
 

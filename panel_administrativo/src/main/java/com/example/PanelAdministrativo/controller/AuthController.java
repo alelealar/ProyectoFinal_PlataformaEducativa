@@ -11,6 +11,15 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 @Controller
 public class AuthController {
@@ -28,7 +37,9 @@ public class AuthController {
 
     @GetMapping("/login")
     public String mostrarLogin(HttpServletRequest request) {
-        if (AuthInterceptor.tieneSesionAdministrador(request.getSession(false))) {
+        // Revisa si Spring Security ya tiene una sesión autenticada activa (reemplaza a AuthInterceptor)
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
             return "redirect:/panel-administrador";
         }
         return "login";
@@ -38,6 +49,7 @@ public class AuthController {
     public String procesarLogin(@RequestParam("correo") String email,
                                 @RequestParam("password") String password,
                                 HttpServletRequest request,
+                                HttpServletResponse response,
                                 Model model) {
 
         Usuario administrador = usuarioService.autenticarAdministrador(email, password);
@@ -58,16 +70,25 @@ public class AuthController {
         session.setAttribute(AuthInterceptor.SESSION_USUARIO_ROL, UsuarioService.ROL_ADMIN);
         session.setAttribute(AuthInterceptor.SESSION_USUARIO_NOMBRE, administrador.getNombre());
 
+        // Crea la credencial oficial de Spring Security con el rol ROLE_ADMIN
+        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                administrador.getCorreo(),
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
+        );
+        // Crea una "caja" de seguridad nueva y vacía para esta petición
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+
+        // Mete la credencial del administrador (authToken) dentro de esa caja
+        context.setAuthentication(authToken);
+
+        // Le entrega esa caja a Spring Security para que sepa quién es el usuario ahorita mismo
+        SecurityContextHolder.setContext(context);
+
+        // Guarda esa caja dentro de la sesión HTTP (cookie JSESSIONID) para que no se borre al cambiar de pantalla
+        new HttpSessionSecurityContextRepository().saveContext(context, request, response);
+
         return "redirect:/panel-administrador";
     }
-
-
-    @GetMapping("/logout")
-    public String logout(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-        return "redirect:/login";
-    }
+    // Se eliminó @GetMapping("/logout") porque ahora panelFilterChain en SecurityConfig maneja POST /logout automáticamente
 }

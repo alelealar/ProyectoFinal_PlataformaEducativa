@@ -29,7 +29,7 @@ public class AdminInitializer implements CommandLineRunner {
                 .apellidoPaterno("Nexus")
                 .correo("admin@nexus.edu")
                 .correoInstitucional("admin@nexus.edu")
-                .contraseña("Admin123!")
+                .contrasena("Admin123!")
                 .build();
 
         usuarioService.registrarAdministrador(admin);

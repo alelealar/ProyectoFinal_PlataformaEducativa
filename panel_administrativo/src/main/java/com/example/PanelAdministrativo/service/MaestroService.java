@@ -28,16 +28,25 @@ public class MaestroService {
     }
 
     public Maestro agregarMaestro(Maestro maestro){
-        if (maestro != null){
-
-            String contraseñaHash = BCryptUtils.hashContraseña(maestro.getContraseña());
-            maestro.setContraseña(contraseñaHash);
-
-            return maestroRepository.save(maestro);
-
+        if (maestro == null) {
+            throw new BusinessRuleException("No se ha podido guardar correctamente al maestro.");
         }
 
-        throw new BusinessRuleException("No se ha podido guardar correctamente al maestro.");
+        if (maestro.getNumEmpleado() != null) {
+            String numEmpleadoLimpio = maestro.getNumEmpleado().trim();
+            maestro.setNumEmpleado(numEmpleadoLimpio);
+
+            if (maestroRepository.existsByNumEmpleadoIgnoreCase(numEmpleadoLimpio)) {
+                throw new BusinessRuleException("Ya existe un maestro registrado con el numero de empleado: " + numEmpleadoLimpio);
+            }
+        }
+
+        // Hashea la contraseña en texto plano con BCrypt antes de persistir en BD
+        // para no almacenar credenciales legibles y mantener compatibilidad con validarContrasena.
+        String contrasenaHash = BCryptUtils.hashContrasena(maestro.getContrasena());
+        maestro.setContrasena(contrasenaHash);
+
+        return maestroRepository.save(maestro);
 
     }
 
@@ -78,11 +87,11 @@ public class MaestroService {
         this.maestroRepository.deleteById(id);
     }
 
-    public boolean validarContraseña(Long id, String contraseña){
+    public boolean validarContrasena(Long id, String contrasena){
         Maestro maestro = maestroRepository.findById(id).orElse(null);
         if(maestro != null){
 
-            return BCryptUtils.verificarContraseña(contraseña, maestro.getContraseña());
+            return BCryptUtils.verificarContrasena(contrasena, maestro.getContrasena());
         }
 
 
@@ -90,16 +99,17 @@ public class MaestroService {
     }
 
 
-    public void cambiarContraseña(Long id, String antiguaContraseña, String nuevaContraseña){
+    public void cambiarContrasena(Long id, String antiguaContrasena, String nuevaContrasena){
         Maestro maestro = maestroRepository.findById(id).orElse(null);
-        if (maestro != null){
-            if (BCryptUtils.verificarContraseña(antiguaContraseña, maestro.getContraseña()) ){
-                maestro.setContraseña(BCryptUtils.hashContraseña(nuevaContraseña));
-            }
-            else{
+        if (maestro != null) {
+            if (BCryptUtils.verificarContrasena(antiguaContrasena, maestro.getContrasena())) {
+                maestro.setContrasena(BCryptUtils.hashContrasena(nuevaContrasena));
+                //guardamos todo el objeto de maestro con la contraeña actualizada
+                maestroRepository.save(maestro);
+                return;
+            } else {
                 throw new WrongPasswordException("La contraseña introducida no es correcta.");
             }
-
         }
 
         throw new ResourceNotFoundException("No se ha encontrado al maestro con id: " + id);

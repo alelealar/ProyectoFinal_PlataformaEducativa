@@ -34,8 +34,8 @@ public class AlumnoService {
 
     public Alumno agregarAlumno(Alumno alumno) {
         if (alumno != null) {
-            String contraseñaHash = BCryptUtils.hashContraseña(alumno.getContraseña());
-            alumno.setContraseña(contraseñaHash);
+            String contrasenaHash = BCryptUtils.hashContrasena(alumno.getContrasena());
+            alumno.setContrasena(contrasenaHash);
 
             return alumnoRepository.save(alumno);
 
@@ -97,15 +97,15 @@ public class AlumnoService {
     }
 
 
-    public void cambiarContraseña(Long id, String antiguaContraseña, String nuevaContraseña){
+    public void cambiarContrasena(Long id, String antiguaContrasena, String nuevaContrasena){
         Alumno alumno = alumnoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se ha encontrado al alumno con id: " + id));
 
-        if (!BCryptUtils.verificarContraseña(antiguaContraseña, alumno.getContraseña())) {
+        if (!BCryptUtils.verificarContrasena(antiguaContrasena, alumno.getContrasena())) {
             throw new WrongPasswordException("La contraseña introducida no es correcta.");
         }
 
-        alumno.setContraseña(BCryptUtils.hashContraseña(nuevaContraseña));
+        alumno.setContrasena(BCryptUtils.hashContrasena(nuevaContrasena));
         alumnoRepository.save(alumno);
     }
 
@@ -114,13 +114,13 @@ public class AlumnoService {
      *
      * @return el alumno autenticado, o vacío si las credenciales no son válidas
      */
-    public Optional<Alumno> autenticarAlumno(String matricula, String contraseña) {
-        if (matricula == null || contraseña == null) {
+    public Optional<Alumno> autenticarAlumno(String matricula, String contrasena) {
+        if (matricula == null || contrasena == null) {
             return Optional.empty();
         }
 
         return alumnoRepository.findByMatricula(matricula.trim())
-                .filter(alumno -> BCryptUtils.verificarContraseña(contraseña, alumno.getContraseña()));
+                .filter(alumno -> BCryptUtils.verificarContrasena(contrasena, alumno.getContrasena()));
     }
 
     /**

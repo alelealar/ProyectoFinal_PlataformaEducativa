@@ -48,8 +48,8 @@ public class AlumnoApiController {
     public ResponseEntity<Void> cambiarContrasena(@AuthenticationPrincipal Long alumnoId,
                                                   @Valid @RequestBody CambiarContrasenaDTO solicitud) {
         try {
-            alumnoService.cambiarContraseña(alumnoId,
-                    solicitud.contraseñaActual(), solicitud.contraseñaNueva());
+            alumnoService.cambiarContrasena(alumnoId,
+                    solicitud.contrasenaActual(), solicitud.contrasenaNueva());
         } catch (WrongPasswordException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }

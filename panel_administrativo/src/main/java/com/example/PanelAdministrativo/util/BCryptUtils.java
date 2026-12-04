@@ -4,12 +4,12 @@ import org.mindrot.jbcrypt.BCrypt;
 
 public class BCryptUtils {
 
-    public static String hashContraseña(String contraseña) {
-        return BCrypt.hashpw(contraseña, BCrypt.gensalt(12));
+    public static String hashContrasena(String contrasena) {
+        return BCrypt.hashpw(contrasena, BCrypt.gensalt(12));
     }
 
-    public static boolean verificarContraseña(String contraseña, String contraseñaHash) {
-        return BCrypt.checkpw(contraseña, contraseñaHash);
+    public static boolean verificarContrasena(String contrasena, String contrasenaHash) {
+        return BCrypt.checkpw(contrasena, contrasenaHash);
     }
 
 }

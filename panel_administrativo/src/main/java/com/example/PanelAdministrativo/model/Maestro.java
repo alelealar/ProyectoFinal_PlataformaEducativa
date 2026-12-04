@@ -1,12 +1,10 @@
 package com.example.PanelAdministrativo.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,9 +32,9 @@ public class Maestro extends Usuario {
     /**
      * Número de empleado asignado al maestro.
      */
-    @Min(value = 1)
-    @Max(value = 100)
-    @NotBlank(message = "El numero de empleado no puede estar vacío")
+    @NotBlank(message = "El numero de empleado no puede estar vacio")
+    @Size(min = 1, max = 20, message = "El numero de empleado debe tener entre 1 y 20 caracteres")
+    @Column(name = "num_empleado", unique = true, nullable = false, length = 20)
     private String numEmpleado;
 
 

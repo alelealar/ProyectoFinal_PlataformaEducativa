@@ -25,7 +25,7 @@ public class UsuarioService {
      */
     public Usuario registrarAdministrador(Usuario usuario) {
         usuario.setRol(Rol.ADMINISTRATIVO);
-        usuario.setContraseña(passwordEncoder.encode(usuario.getContraseña()));
+        usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
         return usuarioRepository.save(usuario);
     }
 
@@ -35,14 +35,14 @@ public class UsuarioService {
      *
      * @return el administrador autenticado, o null si las credenciales no son válidas
      */
-    public Usuario autenticarAdministrador(String correo, String contraseña) {
-        if (correo == null || contraseña == null) {
+    public Usuario autenticarAdministrador(String correo, String contrasena) {
+        if (correo == null || contrasena == null) {
             return null;
         }
 
         return usuarioRepository.findByCorreo(correo.trim())
                 .filter(usuario -> Rol.ADMINISTRATIVO.equals(usuario.getRol()))
-                .filter(usuario -> passwordEncoder.matches(contraseña, usuario.getContraseña()))
+                .filter(usuario -> passwordEncoder.matches(contrasena, usuario.getContrasena()))
                 .orElse(null);
     }
 

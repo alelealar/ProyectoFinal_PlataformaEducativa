@@ -3,34 +3,88 @@ package com.example.PanelAdministrativo.config;
 import com.example.PanelAdministrativo.service.JwtService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+    //TODA SEGURIDAD DE API REST
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService) throws Exception {
+    @Order(1) //order es para ver cual filtro de seguridad de evalua primero
+    public SecurityFilterChain apifilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
-            .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()))
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/sesiones").permitAll()
-                    .requestMatchers("/api/**").authenticated()
-                    .anyRequest().permitAll())
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-            .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
-            .formLogin(form -> form.disable())
-            .httpBasic(basic -> basic.disable())
-            .logout(logout -> logout.disable());
+                // Solo aplica a peticiones que empiezan con /api
+                .securityMatcher("/api/**")
+                /*
+                    Como la API usa tokens JWT en el header de "Authorizarion" (lo del postman) y no cookies de sesion,
+                    aqui si lleva CSRF para proteger porque aquí el permiso sí vive en una cookie de sesión (JSESSIONID)
+                    que el navegador manda solo a cualquier lado. Para evitar que una página falsa envíe formularios a
+                    escondidas usando tu sesión abierta, Spring exige un código secreto (_csrf) en cada formulario HTML.
+                */
+                .csrf(csrf -> csrf.disable())
+
+                // Le dice a Spring que NO cree sesiones HTTP ni mande cookies JSESSIONID
+                //sin esto, basicamente el sistema hace trabajo de mas y llena la memoria RAM
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // Define qué rutas son públicas y cuáles requieren haber iniciado sesión
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/sesiones").permitAll() // El login del alumno debe ser público para poder pedir su token
+                        .anyRequest().authenticated()
+                )
+
+                // Configura qué hacer cuando Spring Security bloquea una petición a /api/** antes de llegar a los controladores
+                .exceptionHandling(ex -> ex
+                        // Se dispara cuando el cliente NO envía token JWT, el token está mal formado o ya expiró (Error 401)
+                        .authenticationEntryPoint(new RestAuthenticationEntryPoint())
+                        // Se dispara cuando el cliente SÍ envió un token válido, pero su rol no tiene permiso para esa ruta (Error 403)
+                        .accessDeniedHandler(new RestAccessDeniedHandler())
+                )
+
+                // Coloca nuestro filtro que lee el header "Authorization: Bearer <token>" ANTES del filtro estándar de Spring
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    //PARA tod lo que NO empiece con /api/**
+    @Bean
+    @Order(2)
+    public SecurityFilterChain panelFilterChain(HttpSecurity http) throws Exception {
+        http
+                /*
+                Aqui no tenemos lo de CSRF porque aquí el permiso viaja en el token JWT (que tú mandas a mano en
+                el header Authorization), no en una cookie automática del navegador. Como el navegador no manda el
+                token solo, nadie puede falsificar una petición; por eso CSRF no hace falta y se apaga.
+                 */
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/login", "/styles/**", "/js/**", "/images/**", "/error").permitAll()
+                        .anyRequest().hasRole("ADMIN") // Cualquier otra pantalla exige que el usuario tenga el rol ROLE_ADMIN en sesión
+                )
+
+                // Qué hacer si alguien sin sesión o sin rol ADMIN intenta abrir una página protegida
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")) // Si no ha iniciado sesión, redirige al login
+                        .accessDeniedPage("/login") // Si no tiene el rol adecuado, también lo manda a /login
+                )
+
+                // Configura el cierre de sesión automático de Spring Security (responde a POST /logout)
+                .logout(logout -> logout
+                        .logoutUrl("/logout") // dispara el cierre de sesion
+                        .logoutSuccessUrl("/login") // redirige a la pagina del login ya que no se aceptaron las credenciales
+                        .invalidateHttpSession(true) //borra la sesion
+                );
 
         return http.build();
     }

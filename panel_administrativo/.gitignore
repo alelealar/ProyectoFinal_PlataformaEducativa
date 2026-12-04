@@ -66,7 +66,8 @@ desktop.ini
 *.tar.gz
 *.rar
 
-.properties
+application.properties
+!application-example.properties
 
 # Miscellaneous
 HELP.md

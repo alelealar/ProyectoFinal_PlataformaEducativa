@@ -28,7 +28,7 @@ public class SesionController {
 
     @PostMapping
     public ResponseEntity<SesionDTO> iniciarSesion(@Valid @RequestBody LoginAlumnoDTO solicitud) {
-        Alumno alumno = alumnoService.autenticarAlumno(solicitud.matricula(), solicitud.contraseña())
+        Alumno alumno = alumnoService.autenticarAlumno(solicitud.matricula(), solicitud.contrasena())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Matrícula o contraseña incorrectas."));
 

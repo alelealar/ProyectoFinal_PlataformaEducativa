@@ -12,6 +12,6 @@ public record LoginAlumnoDTO(
         String matricula,
 
         @NotBlank(message = "La contraseña es obligatoria.")
-        String contraseña
+        String contrasena
 ) {
 }
