@@ -108,8 +108,8 @@
             errorBox.hidden = true;
 
             const matricula = document.getElementById('student-id').value.trim();
-            const contraseña = document.getElementById('password').value;
-            if (!/^\d{10}$/.test(matricula) || contraseña === '') {
+            const contrasena = document.getElementById('password').value;
+            if (!/^\d{10}$/.test(matricula) || contrasena === '') {
                 mostrarError('Ingresa tu matrícula de 10 dígitos y tu contraseña.');
                 return;
             }
@@ -119,7 +119,7 @@
                 const respuesta = await fetch(API_BASE + '/api/sesiones', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ matricula: matricula, contraseña: contraseña })
+                    body: JSON.stringify({ matricula: matricula, contrasena: contrasena })
                 });
 
                 if (respuesta.status === 401) {
