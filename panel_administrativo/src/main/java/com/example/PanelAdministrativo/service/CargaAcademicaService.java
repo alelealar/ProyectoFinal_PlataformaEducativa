@@ -1,9 +1,11 @@
 package com.example.PanelAdministrativo.service;
 
 import com.example.PanelAdministrativo.dto.ClaseCatalogoDTO;
+import com.example.PanelAdministrativo.dto.EstadoSeriacion;
 import com.example.PanelAdministrativo.dto.HistorialItemDTO;
 import com.example.PanelAdministrativo.dto.HorarioDTO;
 import com.example.PanelAdministrativo.dto.InscripcionAlumnoDTO;
+import com.example.PanelAdministrativo.dto.PrerrequisitoDTO;
 import com.example.PanelAdministrativo.exception.BusinessRuleException;
 import com.example.PanelAdministrativo.exception.ResourceNotFoundException;
 import com.example.PanelAdministrativo.model.*;
@@ -17,12 +19,17 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Consultas de carga académica para el storefront: catálogo del periodo, inscripciones
- * activas del alumno e historial de periodos archivados.
+ * Gestión y consultas de carga académica para el storefront: catálogo del periodo activo
+ * con evaluación de seriación, inscripciones activas, validación de empalmes, bajas
+ * e historial de periodos archivados.
  */
 @Service
 public class CargaAcademicaService {
@@ -41,25 +48,72 @@ public class CargaAcademicaService {
         this.alumnoRepository = alumnoRepository;
     }
 
+    /**
+     * Obtiene el catálogo de clases del periodo activo sin contexto de alumno autenticado.
+     *
+     * @return lista de grupos ofertados en el periodo activo
+     */
     @Transactional(readOnly = true)
     public List<ClaseCatalogoDTO> obtenerCatalogoActivo() {
-        return materiaService.obtenerPeriodoActivo()
-                .map(periodo -> claseRepository.findByPeriodoEscolar_Id(periodo.getId()).stream()
-                        .map(this::aCatalogo)
-                        .toList())
-                .orElse(List.of());
+        return obtenerCatalogoActivo(null);
     }
 
+    /**
+     * Obtiene el catálogo de clases del periodo activo evaluando los prerrequisitos
+     * y el estado de seriación respecto a las materias aprobadas del alumno.
+     *
+     * @param alumnoId identificador del alumno autenticado; si es {@code null}, los prerrequisitos se marcan sin aprobar
+     * @return lista de grupos ofertados en el periodo activo con información de seriación
+     */
+    @Transactional(readOnly = true)
+    public List<ClaseCatalogoDTO> obtenerCatalogoActivo(Long alumnoId) {
+        Optional<PeriodoEscolar> periodoOpt = materiaService.obtenerPeriodoActivo();
+        if (periodoOpt.isEmpty()) {
+            return List.of();
+        }
+
+        List<Clase> clases = claseRepository.findByPeriodoEscolar_Id(periodoOpt.get().getId());
+        if (clases.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> materiasAprobadasIds = obtenerMateriasAprobadasIds(alumnoId);
+        return clases.stream()
+                .map(clase -> aCatalogo(clase, materiasAprobadasIds))
+                .toList();
+    }
+
+    /**
+     * Consulta las inscripciones activas (no dadas de baja) del alumno en el periodo activo.
+     *
+     * @param alumnoId identificador del alumno
+     * @return lista de inscripciones activas con el detalle de cada grupo
+     */
     @Transactional(readOnly = true)
     public List<InscripcionAlumnoDTO> obtenerInscripcionesActivas(Long alumnoId) {
-        return materiaService.obtenerPeriodoActivo()
-                .map(periodo -> inscripcionRepository
-                        .findActivasDelPeriodo(alumnoId, periodo.getId(), EstadoInscripcion.BAJA).stream()
-                        .map(this::aInscripcion)
-                        .toList())
-                .orElse(List.of());
+        Optional<PeriodoEscolar> periodoOpt = materiaService.obtenerPeriodoActivo();
+        if (periodoOpt.isEmpty()) {
+            return List.of();
+        }
+
+        List<Inscripcion> activas = inscripcionRepository
+                .findActivasDelPeriodo(alumnoId, periodoOpt.get().getId(), EstadoInscripcion.BAJA);
+        if (activas.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> materiasAprobadasIds = obtenerMateriasAprobadasIds(alumnoId);
+        return activas.stream()
+                .map(inscripcion -> aInscripcion(inscripcion, materiasAprobadasIds))
+                .toList();
     }
 
+    /**
+     * Consulta el historial académico de periodos archivados del alumno.
+     *
+     * @param alumnoId identificador del alumno
+     * @return lista de materias cursadas en periodos anteriores
+     */
     @Transactional(readOnly = true)
     public List<HistorialItemDTO> obtenerHistorial(Long alumnoId) {
         return inscripcionRepository.findHistorialArchivado(alumnoId, EstadoInscripcion.BAJA).stream()
@@ -67,46 +121,64 @@ public class CargaAcademicaService {
                 .toList();
     }
 
+    /**
+     * Inscribe al alumno en los grupos solicitados dentro del periodo activo, validando:
+     * existencia del periodo y alumno, pertenencia al periodo, no duplicidad, cumplimiento
+     * de seriación (prerrequisitos aprobados), ausencia de empalmes de horario contra
+     * inscripciones activas y demás clases de la solicitud, y cupo disponible bajo bloqueo
+     * pesimista de escritura para evitar sobreinscripciones concurrentes.
+     *
+     * @param alumnoId identificador del alumno autenticado
+     * @param claseIds identificadores de las clases a inscribir
+     * @return lista actualizada de inscripciones activas del alumno en el periodo
+     * @throws ResponseStatusException con estado {@code 409 CONFLICT} si falta un prerrequisito aprobado o existe empalme horario
+     */
     @Transactional
     public List<InscripcionAlumnoDTO> inscribirClases(Long alumnoId, List<Long> claseIds) {
-        //Verificar que exista un periodo activo
-        Optional<PeriodoEscolar> periodoOpt = materiaService.obtenerPeriodoActivo();
-        if (periodoOpt.isEmpty()) {
-            throw new BusinessRuleException("No hay un periodo escolar activo.");
+        if (claseIds == null || claseIds.isEmpty()) {
+            throw new BusinessRuleException("Debes seleccionar al menos una clase para inscribir.");
         }
-        PeriodoEscolar periodoActivo = periodoOpt.get();
+
+        List<Long> idsOrdenados = claseIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
+        if (idsOrdenados.isEmpty()) {
+            throw new BusinessRuleException("Debes seleccionar al menos una clase para inscribir.");
+        }
+
+        //Verificar que exista un periodo activo
+        PeriodoEscolar periodoActivo = materiaService.obtenerPeriodoActivo()
+                .orElseThrow(() -> new BusinessRuleException("No hay un periodo escolar activo."));
 
         // Busca el alumno
-        Optional<Alumno> alumnoOpt = alumnoRepository.findById(alumnoId);
-        if (alumnoOpt.isEmpty()) {
-            throw new ResourceNotFoundException("Alumno no encontrado.");
-        }
-        Alumno alumno = alumnoOpt.get(); //alumno encontrado
+        Alumno alumno = alumnoRepository.findById(alumnoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Alumno no encontrado."));
 
         //busca las clases activas del periodo
-        List<Inscripcion> activasActuales = inscripcionRepository.findActivasDelPeriodo(alumnoId, periodoActivo.getId(), EstadoInscripcion.BAJA);
+        List<Inscripcion> activasActuales = inscripcionRepository.findActivasDelPeriodo(
+                alumnoId, periodoActivo.getId(), EstadoInscripcion.BAJA);
 
-
-        List<Long> clasesYaInscritas = new ArrayList<>();
+        Set<Long> clasesYaInscritas = new HashSet<>();
+        List<Clase> clasesEnHorario = new ArrayList<>();
         for (Inscripcion inscripcion : activasActuales) {
-            clasesYaInscritas.add(inscripcion.getClase().getId());
+            if (inscripcion.getClase() != null) {
+                clasesYaInscritas.add(inscripcion.getClase().getId());
+                clasesEnHorario.add(inscripcion.getClase());
+            }
         }
 
-        //validar e inscribir las clases seleccionadas por el alumno
-        List<Long> idsProcesados = new ArrayList<>();
-        for (Long claseId : claseIds) {
-            if (idsProcesados.contains(claseId)) {
-                continue; // Evita duplicados si mandan el mismo ID dos veces
-            }
-            idsProcesados.add(claseId);
+        Set<Long> materiasAprobadasIds = obtenerMateriasAprobadasIds(alumnoId);
 
-            Optional<Clase> claseOpt = claseRepository.findById(claseId);
-            if (claseOpt.isEmpty()) {
-                throw new ResourceNotFoundException("La clase con ID " + claseId + " no existe.");
-            }
-            Clase clase = claseOpt.get();
+        // Bloquear en orden ascendente y validar todas las clases antes de persistir
+        List<Clase> clasesPorInscribir = new ArrayList<>();
+        for (Long claseId : idsOrdenados) {
+            Clase clase = claseRepository.findByIdWithLock(claseId)
+                    .orElseThrow(() -> new ResourceNotFoundException("La clase con ID " + claseId + " no existe."));
 
-            if (!clase.getPeriodoEscolar().getId().equals(periodoActivo.getId())) {
+            if (clase.getPeriodoEscolar() == null
+                    || !clase.getPeriodoEscolar().getId().equals(periodoActivo.getId())) {
                 throw new BusinessRuleException("La clase " + clase.getClave() + " no pertenece al periodo activo.");
             }
 
@@ -114,23 +186,15 @@ public class CargaAcademicaService {
                 throw new BusinessRuleException("Ya estás inscrito en la clase " + clase.getClave() + ".");
             }
 
-            if (clase.getCupoDisponible() <= 0) {
-                throw new BusinessRuleException("La clase " + clase.getClave() + " ya no tiene cupo disponible.");
-            }
+            validarSeriacion(clase, materiasAprobadasIds);
+            validarEmpalmeHorario(clase, clasesEnHorario);
+            validarCupoDisponible(clase);
 
-            List<Clase> clasesAValidarContraHorario = new ArrayList<>();
-            for (Inscripcion ins : activasActuales) {
-                if (ins.getEstado() != EstadoInscripcion.BAJA) {
-                    clasesAValidarContraHorario.add(ins.getClase());
-                }
-            }
-            for (Long idPrevio : idsProcesados) {
-                if (!idPrevio.equals(clase.getId())) {
-                    claseRepository.findById(idPrevio).ifPresent(clasesAValidarContraHorario::add);
-                }
-            }
-            validarSinEmpalmeHorario(clase, clasesAValidarContraHorario);
+            clasesPorInscribir.add(clase);
+            clasesEnHorario.add(clase);
+        }
 
+        for (Clase clase : clasesPorInscribir) {
             Inscripcion nueva = new Inscripcion();
             nueva.setAlumno(alumno);
             nueva.setClase(clase);
@@ -142,6 +206,12 @@ public class CargaAcademicaService {
         return obtenerInscripcionesActivas(alumnoId);
     }
 
+    /**
+     * Da de baja una inscripción activa perteneciente al alumno en el periodo activo.
+     *
+     * @param alumnoId identificador del alumno autenticado
+     * @param inscripcionId identificador de la inscripción a dar de baja
+     */
     @Transactional
     public void darDeBajaInscripcion(Long alumnoId, Long inscripcionId) {
         Optional<PeriodoEscolar> periodoOpt = materiaService.obtenerPeriodoActivo();
@@ -175,12 +245,143 @@ public class CargaAcademicaService {
         inscripcionRepository.save(inscripcion);
     }
 
-    private InscripcionAlumnoDTO aInscripcion(Inscripcion inscripcion) {
+    private Set<Long> obtenerMateriasAprobadasIds(Long alumnoId) {
+        if (alumnoId == null) {
+            return Set.of();
+        }
+        List<Long> ids = inscripcionRepository.findMateriaIdsAprobadas(alumnoId, EstadoInscripcion.APROBADA);
+        if (ids == null || ids.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(ids);
+    }
+
+    /**
+     * Verifica que el alumno haya aprobado todos los prerrequisitos de la materia de la clase.
+     * Rechaza la inscripción con {@code 409 CONFLICT} indicando el nombre de los prerrequisitos faltantes.
+     */
+    private void validarSeriacion(Clase clase, Set<Long> materiasAprobadasIds) {
+        List<PrerrequisitoDTO> faltantes = construirPrerrequisitos(clase.getMateria(), materiasAprobadasIds).stream()
+                .filter(prereq -> !prereq.aprobado())
+                .toList();
+
+        if (!faltantes.isEmpty()) {
+            String nombresFaltantes = faltantes.stream()
+                    .map(prereq -> prereq.nombre() != null && !prereq.nombre().isBlank()
+                            ? prereq.nombre()
+                            : prereq.clave())
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.joining(", "));
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No puedes inscribir " + nombreDescriptivoClase(clase)
+                            + " porque falta aprobar el prerrequisito: " + nombresFaltantes + "."
+            );
+        }
+    }
+
+    /**
+     * Compara cada bloque de horario de {@code claseNueva} contra los de {@code clasesExistentes}
+     * (inscripciones activas y clases previas del mismo request) y rechaza con {@code 409 CONFLICT}
+     * si existe traslape.
+     */
+    private void validarEmpalmeHorario(Clase claseNueva, List<Clase> clasesExistentes) {
+        List<HorarioClase> horariosNuevos = claseNueva.getHorarios();
+        if (horariosNuevos == null || horariosNuevos.isEmpty() || clasesExistentes.isEmpty()) {
+            return;
+        }
+
+        for (Clase claseExistente : clasesExistentes) {
+            List<HorarioClase> horariosExistentes = claseExistente.getHorarios();
+            if (horariosExistentes == null || horariosExistentes.isEmpty()) {
+                continue;
+            }
+            for (HorarioClase horarioNuevo : horariosNuevos) {
+                if (horarioNuevo == null) {
+                    continue;
+                }
+                for (HorarioClase horarioExistente : horariosExistentes) {
+                    if (horarioNuevo.seEmpalmaCon(horarioExistente)) {
+                        throw new ResponseStatusException(
+                                HttpStatus.CONFLICT,
+                                "La clase " + nombreDescriptivoClase(claseNueva)
+                                        + " se empalma en horario con " + nombreDescriptivoClase(claseExistente)
+                                        + " (" + formatearBloqueHorario(horarioExistente) + ")."
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Verifica que la clase disponga de al menos un cupo libre consultando las inscripciones
+     * activas confirmadas con bloqueo pesimista para evitar sobreventa bajo concurrencia.
+     *
+     * @param clase clase previamente bloqueada con {@code PESSIMISTIC_WRITE}
+     */
+    private void validarCupoDisponible(Clase clase) {
+        int inscritosMemoria = Math.max(clase.getCupoMaximo() - clase.getCupoDisponible(), 0);
+        List<Inscripcion> activasClase = inscripcionRepository
+                .findActivasPorClaseWithLock(clase.getId(), EstadoInscripcion.BAJA);
+        int inscritosDb = activasClase == null ? 0 : activasClase.size();
+        int inscritosReales = Math.max(inscritosMemoria, inscritosDb);
+        if (clase.getCupoMaximo() - inscritosReales <= 0) {
+            throw new BusinessRuleException("La clase " + clase.getClave() + " ya no tiene cupo disponible.");
+        }
+    }
+
+    private List<PrerrequisitoDTO> construirPrerrequisitos(Materia materia, Set<Long> materiasAprobadasIds) {
+        if (materia == null || materia.getPrerrequisitos() == null || materia.getPrerrequisitos().isEmpty()) {
+            return List.of();
+        }
+        return materia.getPrerrequisitos().stream()
+                .filter(Objects::nonNull)
+                .map(prereq -> new PrerrequisitoDTO(
+                        prereq.getId(),
+                        prereq.getClave(),
+                        prereq.getNombre(),
+                        prereq.getId() != null && materiasAprobadasIds.contains(prereq.getId())))
+                .toList();
+    }
+
+    private EstadoSeriacion calcularEstadoSeriacion(List<PrerrequisitoDTO> prerrequisitos) {
+        if (prerrequisitos.isEmpty()) {
+            return EstadoSeriacion.SIN_PRERREQUISITOS;
+        }
+        boolean todosAprobados = prerrequisitos.stream().allMatch(PrerrequisitoDTO::aprobado);
+        return todosAprobados ? EstadoSeriacion.CUMPLIDA : EstadoSeriacion.BLOQUEADA;
+    }
+
+    private String nombreDescriptivoClase(Clase clase) {
+        if (clase == null) {
+            return "la clase";
+        }
+        String nombreGrupo = clase.getNombre();
+        String nombreMateria = clase.getMateria() != null ? clase.getMateria().getNombre() : null;
+        if (nombreMateria != null && !nombreMateria.isBlank()) {
+            if (nombreGrupo != null && !nombreGrupo.isBlank()
+                    && !nombreGrupo.equalsIgnoreCase(nombreMateria)) {
+                return nombreMateria + " (" + nombreGrupo + ")";
+            }
+            return nombreMateria;
+        }
+        if (nombreGrupo != null && !nombreGrupo.isBlank()) {
+            return nombreGrupo;
+        }
+        return clase.getClave() != null ? clase.getClave() : "la clase";
+    }
+
+    private String formatearBloqueHorario(HorarioClase horario) {
+        return horario.getDias() + " " + horario.getHoraEntrada() + "-" + horario.getHoraSalida();
+    }
+
+    private InscripcionAlumnoDTO aInscripcion(Inscripcion inscripcion, Set<Long> materiasAprobadasIds) {
         return new InscripcionAlumnoDTO(
                 inscripcion.getId(),
                 inscripcion.getEstado(),
                 inscripcion.getFechaInscripcion(),
-                aCatalogo(inscripcion.getClase()));
+                aCatalogo(inscripcion.getClase(), materiasAprobadasIds));
     }
 
     private HistorialItemDTO aHistorial(Inscripcion inscripcion) {
@@ -195,13 +396,15 @@ public class CargaAcademicaService {
                 inscripcion.getEstado());
     }
 
-    private ClaseCatalogoDTO aCatalogo(Clase clase) {
+    private ClaseCatalogoDTO aCatalogo(Clase clase, Set<Long> materiasAprobadasIds) {
         Materia materia = clase.getMateria();
         Maestro maestro = clase.getMaestro();
         String docente = maestro == null ? null : maestro.getNombre() + " " + maestro.getApellidoPaterno();
-        List<HorarioDTO> horarios = clase.getHorarios().stream()
+        List<HorarioDTO> horarios = clase.getHorarios() == null ? List.of() : clase.getHorarios().stream()
                 .map(h -> new HorarioDTO(h.getDias(), h.getHoraEntrada(), h.getHoraSalida(), h.getAula()))
                 .toList();
+        List<PrerrequisitoDTO> prerrequisitos = construirPrerrequisitos(materia, materiasAprobadasIds);
+        EstadoSeriacion estadoSeriacion = calcularEstadoSeriacion(prerrequisitos);
 
         return new ClaseCatalogoDTO(
                 clase.getId(),
@@ -213,37 +416,8 @@ public class CargaAcademicaService {
                 docente,
                 clase.getCupoMaximo(),
                 clase.getCupoDisponible(),
-                horarios);
-    }
-
-    private void validarSinEmpalmeHorario(Clase nuevaClase, List<Clase> clasesExistentes) {
-        if (nuevaClase.getHorarios() == null || nuevaClase.getHorarios().isEmpty()) {
-            return;
-        }
-
-        for (HorarioClase nuevoHorario : nuevaClase.getHorarios()) {
-            if (nuevoHorario.getDias() == null || nuevoHorario.getHoraEntrada() == null || nuevoHorario.getHoraSalida() == null) {
-                continue;
-            }
-            for (Clase existente : clasesExistentes) {
-                if (existente.getHorarios() == null) {
-                    continue;
-                }
-                for (HorarioClase horarioExistente : existente.getHorarios()) {
-                    if (horarioExistente.getDias() == null || horarioExistente.getHoraEntrada() == null || horarioExistente.getHoraSalida() == null) {
-                        continue;
-                    }
-                    boolean mismoDia = nuevoHorario.getDias().equals(horarioExistente.getDias());
-                    boolean seTraslapan = nuevoHorario.getHoraEntrada().isBefore(horarioExistente.getHoraSalida()) && nuevoHorario.getHoraSalida().isAfter(horarioExistente.getHoraEntrada());
-
-                    if (mismoDia && seTraslapan) {
-                        throw new BusinessRuleException(
-                                "El horario de " + nuevaClase.getClave() + " se empalma con " + existente.getClave()
-                                        + " (" + nuevoHorario.getDias() + " " + horarioExistente.getHoraEntrada()
-                                        + "-" + horarioExistente.getHoraSalida() + ").");
-                    }
-                }
-            }
-        }
+                horarios,
+                prerrequisitos,
+                estadoSeriacion);
     }
 }

@@ -22,9 +22,16 @@ public class CargaAcademicaApiController {
         this.cargaAcademicaService = cargaAcademicaService;
     }
 
+    /**
+     * Devuelve el catálogo de clases ofertadas en el periodo activo, evaluando la seriación
+     * para el alumno autenticado.
+     *
+     * @param alumnoId identificador del alumno extraído del token JWT
+     * @return lista de grupos ofertados con prerrequisitos y estado de seriación
+     */
     @GetMapping("/clases")
-    public List<ClaseCatalogoDTO> catalogo() {
-        return cargaAcademicaService.obtenerCatalogoActivo();
+    public List<ClaseCatalogoDTO> catalogo(@AuthenticationPrincipal Long alumnoId) {
+        return cargaAcademicaService.obtenerCatalogoActivo(alumnoId);
     }
 
     @GetMapping("/alumnos/me/inscripciones")

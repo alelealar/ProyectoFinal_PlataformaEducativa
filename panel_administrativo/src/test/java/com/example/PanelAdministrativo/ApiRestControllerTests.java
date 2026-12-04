@@ -107,7 +107,7 @@ class ApiRestControllerTests {
     }
 
     @Test
-    void inscripcionConEmpalmeDeHorarioDevuelveConflictoDeNegocio422() throws Exception {
+    void inscripcionConEmpalmeDeHorarioDevuelveConflicto409() throws Exception {
         List<Clase> clasesActivas = claseRepository.findAll().stream()
                 .filter(c -> c.getPeriodoEscolar() != null && c.getPeriodoEscolar().isActivo())
                 .toList();
@@ -129,6 +129,6 @@ class ApiRestControllerTests {
                         .header("Authorization", "Bearer " + tokenValeria)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyEmpalme))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isConflict());
     }
 }

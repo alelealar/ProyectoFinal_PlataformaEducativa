@@ -123,6 +123,31 @@ public class HorarioClase {
         this.clase = clase;
     }
 
+    /**
+     * Determina si este bloque horario se traslapa con otro en el mismo día.
+     * Los intervalos se comparan como semiabiertos {@code [horaEntrada, horaSalida)},
+     * por lo que bloques contiguos (ej. 10:00-12:00 y 12:00-14:00) sí se permiten.
+     *
+     * @param otro bloque horario con el que se compara
+     * @return {@code true} si comparten día y sus intervalos de tiempo se traslapan
+     */
+    public boolean seEmpalmaCon(HorarioClase otro) {
+        if (otro == null || this.dias == null || otro.dias == null
+                || this.horaEntrada == null || this.horaSalida == null
+                || otro.horaEntrada == null || otro.horaSalida == null) {
+            return false;
+        }
+        if (this.dias != otro.dias) {
+            return false;
+        }
+        if (!this.horaEntrada.isBefore(this.horaSalida)
+                || !otro.horaEntrada.isBefore(otro.horaSalida)) {
+            return false;
+        }
+        return this.horaEntrada.isBefore(otro.horaSalida)
+                && otro.horaEntrada.isBefore(this.horaSalida);
+    }
+
     @Override
     public String toString() {
         return "HorarioClase{" +

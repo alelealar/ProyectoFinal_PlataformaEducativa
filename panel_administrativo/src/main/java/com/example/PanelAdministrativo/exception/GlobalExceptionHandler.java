@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -76,18 +77,21 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Captura excepciones con estado HTTP explícito lanzadas desde los controladores REST
-     * (como credenciales inválidas 401, recursos no encontrados 404 o solicitudes inválidas 400),
-     * preservando su código de estado original en lugar de convertirlas en un error interno 500.
+     * Captura excepciones con estado HTTP explícito lanzadas desde la capa de servicio o controladores REST
+     * (como 401 Unauthorized, 404 Not Found o 409 Conflict por seriación/empalme),
+     * preservando su código de estado original en {@link ErrorDTO}.
      *
      * @param ex Excepción que contiene el código de estado HTTP y el motivo del error.
      * @return Respuesta HTTP con el código de estado correspondiente y el detalle en {@link ErrorDTO}.
      */
-    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
-    public ResponseEntity<ErrorDTO> manejarResponseStatus(org.springframework.web.server.ResponseStatusException ex) {
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorDTO> manejarResponseStatus(ResponseStatusException ex) {
+        String detalle = (ex.getReason() != null && !ex.getReason().isBlank())
+                ? ex.getReason()
+                : ex.getMessage();
         ErrorDTO errorDTO = new ErrorDTO(
-                ex.getReason() != null ? ex.getReason() : "Error en la solicitud",
-                List.of(ex.getMessage()),
+                detalle,
+                List.of(detalle),
                 LocalDateTime.now()
         );
         return new ResponseEntity<>(errorDTO, ex.getStatusCode());
