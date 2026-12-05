@@ -16,6 +16,7 @@ import com.example.PanelAdministrativo.repository.UsuarioRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Objects;
@@ -37,16 +38,19 @@ public class GestionUsuarioService {
     private final ClaseRepository claseRepository;
     private final CarreraRepository carreraRepository;
     private final RegistroUsuarioService registroUsuarioService;
+    private final FotoService fotoService;
 
     public GestionUsuarioService(UsuarioRepository usuarioRepository, AlumnoRepository alumnoRepository,
                                  InscripcionRepository inscripcionRepository, ClaseRepository claseRepository,
-                                 CarreraRepository carreraRepository, RegistroUsuarioService registroUsuarioService) {
+                                 CarreraRepository carreraRepository, RegistroUsuarioService registroUsuarioService,
+                                 FotoService fotoService) {
         this.usuarioRepository = usuarioRepository;
         this.alumnoRepository = alumnoRepository;
         this.inscripcionRepository = inscripcionRepository;
         this.claseRepository = claseRepository;
         this.carreraRepository = carreraRepository;
         this.registroUsuarioService = registroUsuarioService;
+        this.fotoService = fotoService;
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +85,7 @@ public class GestionUsuarioService {
      * (matrícula o número de empleado) no cambian.
      */
     @Transactional
-    public void actualizar(Long id, UsuarioEdicionFormDTO form) {
+    public void actualizar(Long id, UsuarioEdicionFormDTO form, MultipartFile foto) {
         Usuario usuario = buscar(id);
 
         String nombre = obligatorio(form.getNombre(), "El nombre es obligatorio.");
@@ -113,6 +117,9 @@ public class GestionUsuarioService {
         usuario.setCorreo(correo);
         usuario.setCorreoInstitucional(correo);
         usuario.setTelefono(telefono);
+        if (foto != null && !foto.isEmpty()) {
+            usuario.setFotoUrl(fotoService.subirFoto(foto));
+        }
         usuarioRepository.save(usuario);
     }
 
@@ -181,7 +188,8 @@ public class GestionUsuarioService {
                 etiquetaRol(usuario.getRol()),
                 identificador,
                 carreraNombre,
-                motivoBloqueo(usuario, sesionUsuarioId));
+                motivoBloqueo(usuario, sesionUsuarioId),
+                usuario.getFotoUrl());
     }
 
     private Usuario buscar(Long id) {

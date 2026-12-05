@@ -103,6 +103,9 @@
         if (sesionDto && sesionDto.nombre) {
             sessionStorage.setItem(keys.NOMBRE_ALUMNO, sesionDto.nombre);
         }
+        if (sesionDto && sesionDto.fotoUrl) {
+            sessionStorage.setItem(keys.FOTO_ALUMNO, sesionDto.fotoUrl);
+        }
     }
 
     /**
@@ -177,9 +180,10 @@
             document.querySelectorAll('[data-user-name]').forEach((el) => {
                 el.textContent = nombreGuardado;
             });
+            const fotoGuardada = sessionStorage.getItem(keys.FOTO_ALUMNO);
             document.querySelectorAll('[data-user-avatar]').forEach((img) => {
                 const encoded = encodeURIComponent(nombreGuardado);
-                img.src = `https://ui-avatars.com/api/?name=${encoded}&background=3182CE&color=fff`;
+                img.src = fotoGuardada || `https://ui-avatars.com/api/?name=${encoded}&background=3182CE&color=fff`;
                 img.alt = nombreGuardado;
             });
         }

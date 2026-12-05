@@ -38,7 +38,16 @@
     <div th:if="${mensajeError}" class="workspace-alert error" role="alert" th:text="${mensajeError}"></div>
 
     <section class="workspace-card registration-card">
-        <form method="post" th:action="@{/admin/usuarios/{id}(id=${cuenta.id})}" th:object="${cuentaForm}" class="workspace-form">
+        <form method="post" th:action="@{/admin/usuarios/{id}(id=${cuenta.id})}" th:object="${cuentaForm}" class="workspace-form" enctype="multipart/form-data">
+            <div class="workspace-field" style="flex-direction:row;align-items:center;gap:16px;">
+                <img th:if="${cuenta.fotoUrl != null}" th:src="${cuenta.fotoUrl}" alt="Foto actual"
+                     style="width:72px;height:72px;border-radius:50%;object-fit:cover;">
+                <span th:unless="${cuenta.fotoUrl != null}" style="width:72px;height:72px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e2e8f0;">
+                    <i class="fa-solid fa-user"></i></span>
+                <label style="display:flex;flex-direction:column;gap:6px;">Foto (JPG, PNG o WEBP, máximo 2 MB)
+                    <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+                </label>
+            </div>
             <div class="registration-fields-grid">
                 <label class="workspace-field">Nombre
                     <input type="text" th:field="*{nombre}" maxlength="80" required>

@@ -160,10 +160,11 @@
             <div><h2>Cuentas registradas</h2><p>Puedes editar nombre, correo, teléfono y carrera. El rol y el identificador institucional no se modifican. Una cuenta con dependencias no se puede eliminar.</p></div></div></div>
         <div class="csv-results-table-wrap">
             <table class="csv-results-table">
-                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Identificador</th><th>Carrera</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Foto</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Identificador</th><th>Carrera</th><th>Acciones</th></tr></thead>
                 <tbody>
-                <tr th:if="${#lists.isEmpty(cuentas)}"><td colspan="6">No hay cuentas registradas.</td></tr>
+                <tr th:if="${#lists.isEmpty(cuentas)}"><td colspan="7">No hay cuentas registradas.</td></tr>
                 <tr th:each="cuenta : ${cuentas}">
+                    <td><img th:if="${cuenta.fotoUrl != null}" th:src="${cuenta.fotoUrl}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;"><i th:unless="${cuenta.fotoUrl != null}" class="fa-solid fa-user"></i></td>
                     <td th:text="${cuenta.nombreCompleto}">Nombre</td>
                     <td th:text="${cuenta.correo}">correo</td>
                     <td th:text="${cuenta.rolEtiqueta}">Rol</td>

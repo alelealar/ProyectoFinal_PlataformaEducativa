@@ -51,4 +51,7 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     private Rol rol; // Implementación de EnumRol
 
+    /** URL pública de la foto en Cloudinary; null si no tiene foto. */
+    private String fotoUrl;
+
 }

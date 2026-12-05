@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -55,9 +57,10 @@ public class UsuarioGestionController {
     @PostMapping("/{id}")
     public String actualizar(@PathVariable Long id,
                              @ModelAttribute("cuentaForm") UsuarioEdicionFormDTO form,
+                             @RequestParam(value = "foto", required = false) MultipartFile foto,
                              RedirectAttributes redirectAttributes) {
         try {
-            gestionUsuarioService.actualizar(id, form);
+            gestionUsuarioService.actualizar(id, form, foto);
             redirectAttributes.addFlashAttribute("mensajeExito", "Cuenta actualizada correctamente.");
             return REGISTRO;
         } catch (BusinessRuleException ex) {

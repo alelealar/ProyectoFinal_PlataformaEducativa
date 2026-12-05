@@ -8,6 +8,7 @@ public record SesionDTO(
         String tipo,
         long expiraEnSegundos,
         Long alumnoId,
-        String nombre
+        String nombre,
+        String fotoUrl
 ) {
 }

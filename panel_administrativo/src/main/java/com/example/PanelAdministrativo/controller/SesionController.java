@@ -37,7 +37,8 @@ public class SesionController {
                 "Bearer",
                 jwtService.getExpiracionSegundos(),
                 alumno.getId(),
-                alumno.getNombre());
+                alumno.getNombre(),
+                alumno.getFotoUrl());
 
         return ResponseEntity.ok(sesion);
     }

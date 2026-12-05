@@ -22,4 +22,6 @@ public class CuentaUsuarioDTO {
     private String identificador;
     private String carreraNombre;
     private String motivoBloqueoBorrado;
+    /** URL de la foto en Cloudinary; null si no tiene foto. */
+    private String fotoUrl;
 }

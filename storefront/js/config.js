@@ -12,6 +12,7 @@
         TOKEN_TYPE: 'tokenType',
         ALUMNO_ID: 'alumnoId',
         NOMBRE_ALUMNO: 'nombreAlumno',
+        FOTO_ALUMNO: 'fotoAlumno',
         PERFIL_ALUMNO: 'perfilAlumno',
         REMEMBER_MATRICULA: 'nexusRememberMatricula'
     });
