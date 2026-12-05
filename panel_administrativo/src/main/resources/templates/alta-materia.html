@@ -3,195 +3,274 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alta de Materia | Portal Nexus Admin</title>
+    <title th:text="${esEdicion} ? 'Editar Materia | Portal Nexus Admin' : 'Alta de Materia | Portal Nexus Admin'">Alta de Materia | Portal Nexus Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/styles.css}">
+    <link rel="stylesheet" th:href="@{/styles/style.css}">
 </head>
-<body>
-<main class="mobile-screen">
-    <div class="screen-content">
-        <!-- HEADER -->
-        <header class="top-bar">
-            <div class="brand">
-                <a href="gestion-materias.html" class="return" aria-label="Volver">
-                    <i class="fa-solid fa-arrow-left"></i>
-                </a>
-                <div class="brand-text">
-                    <h2>Alta de Nueva Materia</h2>
-                    <span>Portal Nexus Administration</span>
-                </div>
-            </div>
-            <div class="header-actions">
-                <span class="admin-label">ADMIN</span>
-                <div class="header-admin-icon">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div class="avatar admin-avatar">
-                    <i class="fa-regular fa-user"></i>
-                </div>
-            </div>
-        </header>
+<body class="gestion-page">
+<header class="top-bar-desktop">
+    <a class="brand-desktop" th:href="@{/panel-administrador}">
+        <span class="brand-icon-desktop"><i class="fa-solid fa-graduation-cap"></i></span>
+        <span class="brand-text-desktop">
+            <strong>UNIVERSIDAD NEXUS</strong>
+            <span>SERVICIOS ESCOLARES • GESTIÓN CENTRAL</span>
+        </span>
+    </a>
+    <div class="header-actions-desktop">
+        <a class="btn-regresar-consola" th:href="@{/gestion-materias}">
+            <i class="fa-solid fa-arrow-left"></i> Volver a Gestión de Materias
+        </a>
+    </div>
+</header>
 
-        <form action="#" method="post" class="form-alta-materia">
-            <!-- SECCIÓN 1: DATOS GENERALES DE LA ASIGNATURA -->
+<main class="main-container">
+    <div class="admin-title-row">
+        <div>
+            <h1 th:text="${esEdicion} ? 'Editar materia' : 'Alta de nueva materia'">Alta de nueva materia</h1>
+            <p class="subtitle">
+                Periodo académico <strong th:text="${periodo}">Periodo</strong>
+            </p>
+        </div>
+    </div>
+
+    <div th:if="${mensajeError}" class="gestion-alert error" role="alert" th:text="${mensajeError}"></div>
+    <div th:if="${!periodoActivo}" class="gestion-alert warning" role="status">
+        No hay un periodo escolar activo. No se pueden guardar cambios en la oferta.
+    </div>
+
+    <form method="post" id="form-materia" class="create-materia-form"
+          th:object="${materiaForm}" th:action="@{${accionFormulario}}">
+        <fieldset th:disabled="${!periodoActivo}">
+
+            <!-- SECCIÓN 1: DATOS GENERALES -->
             <section class="card form-card">
                 <div class="card-header-title">
                     <i class="fa-solid fa-book"></i>
-                    <h3>Información General</h3>
+                    <h3>Información general</h3>
                 </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="nombre-materia">Nombre de la Asignatura</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-pen input-icon input-icon-left"></i>
-                        <input type="text" id="nombre-materia" name="nombre" class="form-control" placeholder="Ej. Sistemas Operativos" required>
-                    </div>
-                </div>
-
-                <div class="form-row-2col">
-                    <div class="form-group">
-                        <label class="form-label" for="clave-materia">Clave / Código</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-barcode input-icon input-icon-left"></i>
-                            <input type="text" id="clave-materia" name="clave" class="form-control" placeholder="Ej. SIS-301" required>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="creditos-materia">Créditos SATCA</label>
-                        <div class="input-wrapper">
-                            <i class="fa-solid fa-award input-icon input-icon-left"></i>
-                            <input type="number" id="creditos-materia" name="creditos" class="form-control" placeholder="8" min="1" max="16" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-row-2col">
-                    <div class="form-group">
-                        <label class="form-label" for="semestre-materia">Semestre Sugerido</label>
-                        <div class="custom-select-wrapper full-width">
-                            <select id="semestre-materia" name="semestre" class="custom-select full-width-select">
-                                <option value="1">1º Semestre</option>
-                                <option value="2">2º Semestre</option>
-                                <option value="3">3º Semestre</option>
-                                <option value="4">4º Semestre</option>
-                                <option value="5" selected>5º Semestre</option>
-                                <option value="6">6º Semestre</option>
-                                <option value="7">7º Semestre</option>
-                                <option value="8">8º Semestre</option>
-                            </select>
-                            <i class="fa-solid fa-chevron-down select-arrow"></i>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="tipo-materia">Tipo de Asignatura</label>
-                        <div class="custom-select-wrapper full-width">
-                            <select id="tipo-materia" name="tipo" class="custom-select full-width-select">
-                                <option value="obligatoria" selected>Obligatoria</option>
-                                <option value="optativa">Optativa</option>
-                                <option value="taller">Taller / Laboratorio</option>
-                            </select>
-                            <i class="fa-solid fa-chevron-down select-arrow"></i>
-                        </div>
-                    </div>
+                <div class="create-form-grid">
+                    <label>Nombre de la materia
+                        <input type="text" th:field="*{nombre}" maxlength="120" required placeholder="Ej. Sistemas Operativos">
+                    </label>
+                    <label>Clave de materia
+                        <input type="text" th:field="*{clave}" maxlength="30" required placeholder="Ej. SIS-301">
+                    </label>
+                    <label>Créditos SATCA
+                        <input type="number" th:field="*{creditos}" min="1" max="16" required>
+                    </label>
+                    <label class="description-field">Descripción (opcional)
+                        <textarea th:field="*{descripcion}" maxlength="400" rows="2" placeholder="Descripción breve"></textarea>
+                    </label>
                 </div>
             </section>
 
-            <!-- SECCIÓN 2: SERIACIÓN Y PRERREQUISITOS -->
+            <!-- SECCIÓN 2: PLAN DE ESTUDIOS Y SERIACIÓN -->
             <section class="card form-card">
                 <div class="card-header-title">
                     <i class="fa-solid fa-link"></i>
-                    <h3>Seriación y Prerrequisitos</h3>
+                    <h3>Plan de estudios y seriación</h3>
                 </div>
-                <p class="form-section-desc">Define si el alumno necesita haber acreditado alguna materia previa para inscribir esta asignatura.</p>
-
-                <div class="form-group">
-                    <label class="form-label" for="prerrequisito-select">Asignatura Prerrequisito</label>
-                    <div class="custom-select-wrapper full-width">
-                        <i class="fa-solid fa-layer-group select-icon-left"></i>
-                        <select id="prerrequisito-select" name="prerrequisito_id" class="custom-select full-width-select">
-                            <option value="none">Sin Prerrequisito (Materia Libre)</option>
-                            <option value="BDD-201">BDD-201 • Bases de Datos Relacionales</option>
-                            <option value="INF-102">INF-102 • Programación Orientada a Objetos</option>
-                            <option value="MAT-101">MAT-101 • Cálculo Diferencial e Integral</option>
-                            <option value="ARQ-301">ARQ-301 • Estructura de Computadoras</option>
+                <div class="create-form-grid">
+                    <label>Plan de estudios
+                        <select th:field="*{planEstudioId}" required>
+                            <option value="">Selecciona un plan</option>
+                            <option th:each="plan : ${planes}" th:value="${plan.id}"
+                                    th:text="${plan.clave + (plan.carrera != null ? ' • ' + plan.carrera.nombre : '')}">Plan</option>
                         </select>
-                        <i class="fa-solid fa-chevron-down select-arrow"></i>
-                    </div>
-                </div>
-
-                <div class="prereq-badge-preview">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <span>Estatus de seriación: <strong>Regla Estricta</strong> (Bloquea inscripción si no está aprobada)</span>
+                    </label>
+                    <label>Semestre sugerido
+                        <select th:field="*{semestreSugerido}" required>
+                            <option th:each="semestre : ${#numbers.sequence(1, 12)}" th:value="${semestre}"
+                                    th:text="${semestre} + 'º Semestre'">1º Semestre</option>
+                        </select>
+                    </label>
+                    <label class="checkbox-field">
+                        <input type="checkbox" th:field="*{esOptativa}"> Es optativa en este plan
+                    </label>
+                    <label>Prerrequisitos (Ctrl o Cmd para elegir varios)
+                        <select th:field="*{prerrequisitoIds}" multiple size="6">
+                            <option th:each="materia : ${materias}" th:value="${materia.id}"
+                                    th:text="${materia.clave} + ' • ' + ${materia.nombre}">MAT-101 • Cálculo</option>
+                        </select>
+                    </label>
                 </div>
             </section>
 
-            <!-- SECCIÓN 3: APERTURA DE GRUPOS Y HORARIOS -->
+            <!-- SECCIÓN 3: GRUPOS Y HORARIOS -->
             <section class="card form-card">
                 <div class="card-header-title-between">
                     <div class="card-header-title">
                         <i class="fa-solid fa-users-rectangle"></i>
-                        <h3>Apertura de Grupos</h3>
+                        <h3>Grupos y horarios</h3>
                     </div>
-                    <button type="button" class="btn-secondary-sm"><i class="fa-solid fa-plus"></i> Agregar Grupo</button>
+                    <button type="button" class="btn-secondary-sm" id="btn-agregar-grupo">
+                        <i class="fa-solid fa-plus"></i> Agregar grupo
+                    </button>
                 </div>
+                <p class="form-section-desc">
+                    Cada grupo necesita un NRC, y cada horario indica un día, su hora de entrada y salida, y el aula.
+                    Los grupos existentes no se eliminan desde aquí.
+                </p>
 
-                <!-- Tarjeta de Grupo 01 -->
-                <div class="grupo-config-card">
-                    <div class="grupo-config-header">
-                        <h4>Grupo 01 (NRC Autogenerado: 5510)</h4>
-                        <span class="pill-status-success">Activo</span>
-                    </div>
+                <div id="lista-grupos">
+                    <div class="grupo-config-card" data-grupo-row th:each="grupo, gSt : *{grupos}">
+                        <input type="hidden" th:field="*{grupos[__${gSt.index}__].claseId}">
+                        <div class="grupo-config-header">
+                            <h4 th:text="${grupo.claseId == null ? 'Grupo nuevo' : 'Grupo ' + grupo.nrc}">Grupo</h4>
+                            <button type="button" class="btn-secondary-sm btn-quitar-grupo"
+                                    th:if="${grupo.claseId == null}">
+                                <i class="fa-solid fa-trash"></i> Quitar
+                            </button>
+                        </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Docente Asignado</label>
-                        <div class="custom-select-wrapper full-width">
-                            <select name="docente_g1" class="custom-select full-width-select">
-                                <option value="1">Dr. Alejandro Morales</option>
-                                <option value="2">Mtra. Laura Gómez</option>
-                                <option value="3">Ing. Carlos Ortiz</option>
-                            </select>
-                            <i class="fa-solid fa-chevron-down select-arrow"></i>
+                        <div class="create-form-grid">
+                            <label>NRC
+                                <input type="text" th:field="*{grupos[__${gSt.index}__].nrc}" maxlength="30" required placeholder="Ej. 5502">
+                            </label>
+                            <label>Docente
+                                <select th:field="*{grupos[__${gSt.index}__].docenteId}">
+                                    <option value="">Sin asignar</option>
+                                    <option th:each="docente : ${docentes}" th:value="${docente.id}"
+                                            th:text="${docente.nombre} + ' ' + ${docente.apellidoPaterno}">Docente</option>
+                                </select>
+                            </label>
+                            <label>Cupo máximo
+                                <input type="number" th:field="*{grupos[__${gSt.index}__].cupoMaximo}" min="1" required>
+                            </label>
                         </div>
-                    </div>
 
-                    <div class="form-row-2col">
-                        <div class="form-group">
-                            <label class="form-label">Días</label>
-                            <input type="text" class="form-control" value="Lun y Mié" placeholder="ej. Lun y Mié">
+                        <div class="horarios-lista">
+                            <div class="horario-row" data-horario-row th:each="horario, hSt : ${grupo.horarios}">
+                                <select th:field="*{grupos[__${gSt.index}__].horarios[__${hSt.index}__].dia}" required>
+                                    <option value="">Día</option>
+                                    <option th:each="dia : ${dias}" th:value="${dia}" th:text="${dia}">LUNES</option>
+                                </select>
+                                <input type="time" th:field="*{grupos[__${gSt.index}__].horarios[__${hSt.index}__].horaEntrada}" required aria-label="Hora de entrada">
+                                <input type="time" th:field="*{grupos[__${gSt.index}__].horarios[__${hSt.index}__].horaSalida}" required aria-label="Hora de salida">
+                                <input type="text" th:field="*{grupos[__${gSt.index}__].horarios[__${hSt.index}__].aula}" maxlength="60" required placeholder="Aula / edificio">
+                                <button type="button" class="btn-secondary-sm btn-quitar-horario" aria-label="Quitar horario">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Horario</label>
-                            <input type="text" class="form-control" value="08:00 - 10:00" placeholder="08:00 - 10:00">
-                        </div>
-                    </div>
-
-                    <div class="form-row-2col">
-                        <div class="form-group">
-                            <label class="form-label">Aula / Edificio</label>
-                            <input type="text" class="form-control" value="Edif. C • Lab TIC-3" placeholder="Aula">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Cupo Máximo</label>
-                            <input type="number" class="form-control" value="30" min="5" max="60">
-                        </div>
+                        <button type="button" class="btn-secondary-sm btn-agregar-horario">
+                            <i class="fa-solid fa-plus"></i> Agregar horario
+                        </button>
                     </div>
                 </div>
             </section>
 
-            <!-- ACCIONES DE GUARDADO -->
-            <div class="form-actions-sticky">
-                <button type="submit" class="btn-primary btn-submit-user">
-                    <i class="fa-solid fa-floppy-disk"></i> Guardar y Dar de Alta Asignatura
+            <div class="create-form-footer">
+                <span>Los grupos se abren en el periodo activo.</span>
+                <button class="btn-primary" type="submit">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span th:text="${esEdicion} ? 'Guardar cambios' : 'Guardar materia y grupos'">Guardar</span>
                 </button>
             </div>
-        </form>
-    </div>
+        </fieldset>
+    </form>
+
+    <!-- PLANTILLAS PARA NUEVOS GRUPOS Y HORARIOS -->
+    <template id="tpl-grupo">
+        <div class="grupo-config-card" data-grupo-row>
+            <input type="hidden" name="grupos[0].claseId" value="">
+            <div class="grupo-config-header">
+                <h4>Grupo nuevo</h4>
+                <button type="button" class="btn-secondary-sm btn-quitar-grupo">
+                    <i class="fa-solid fa-trash"></i> Quitar
+                </button>
+            </div>
+            <div class="create-form-grid">
+                <label>NRC
+                    <input type="text" name="grupos[0].nrc" maxlength="30" required placeholder="Ej. 5502">
+                </label>
+                <label>Docente
+                    <select name="grupos[0].docenteId">
+                        <option value="">Sin asignar</option>
+                        <option th:each="docente : ${docentes}" th:value="${docente.id}"
+                                th:text="${docente.nombre} + ' ' + ${docente.apellidoPaterno}">Docente</option>
+                    </select>
+                </label>
+                <label>Cupo máximo
+                    <input type="number" name="grupos[0].cupoMaximo" min="1" value="30" required>
+                </label>
+            </div>
+            <div class="horarios-lista"></div>
+            <button type="button" class="btn-secondary-sm btn-agregar-horario">
+                <i class="fa-solid fa-plus"></i> Agregar horario
+            </button>
+        </div>
+    </template>
+
+    <template id="tpl-horario">
+        <div class="horario-row" data-horario-row>
+            <select name="grupos[0].horarios[0].dia" required>
+                <option value="">Día</option>
+                <option th:each="dia : ${dias}" th:value="${dia}" th:text="${dia}">LUNES</option>
+            </select>
+            <input type="time" name="grupos[0].horarios[0].horaEntrada" required aria-label="Hora de entrada">
+            <input type="time" name="grupos[0].horarios[0].horaSalida" required aria-label="Hora de salida">
+            <input type="text" name="grupos[0].horarios[0].aula" maxlength="60" required placeholder="Aula / edificio">
+            <button type="button" class="btn-secondary-sm btn-quitar-horario" aria-label="Quitar horario">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </template>
 </main>
-<script src="../static/theme.js"></script>
+
+<script>
+    (function () {
+        const form = document.getElementById('form-materia');
+        const listaGrupos = document.getElementById('lista-grupos');
+        const tplGrupo = document.getElementById('tpl-grupo');
+        const tplHorario = document.getElementById('tpl-horario');
+
+        function agregarHorario(grupoEl) {
+            const lista = grupoEl.querySelector('.horarios-lista');
+            lista.appendChild(tplHorario.content.cloneNode(true));
+        }
+
+        document.getElementById('btn-agregar-grupo').addEventListener('click', () => {
+            const grupoEl = tplGrupo.content.firstElementChild.cloneNode(true);
+            listaGrupos.appendChild(grupoEl);
+            grupoEl.querySelector('.horarios-lista').appendChild(tplHorario.content.cloneNode(true));
+        });
+
+        document.addEventListener('click', (evento) => {
+            const boton = evento.target.closest('button');
+            if (!boton) {
+                return;
+            }
+            if (boton.classList.contains('btn-agregar-horario')) {
+                agregarHorario(boton.closest('[data-grupo-row]'));
+            } else if (boton.classList.contains('btn-quitar-horario')) {
+                const fila = boton.closest('[data-horario-row]');
+                const total = fila.parentElement.querySelectorAll('[data-horario-row]').length;
+                if (total > 1) {
+                    fila.remove();
+                }
+            } else if (boton.classList.contains('btn-quitar-grupo')) {
+                boton.closest('[data-grupo-row]').remove();
+            }
+        });
+
+        // Renumera los índices de grupos y horarios para que el envío sea continuo (0..n-1).
+        form.addEventListener('submit', () => {
+            form.querySelectorAll('[data-grupo-row]').forEach((grupoEl, g) => {
+                grupoEl.querySelectorAll('[name]').forEach((campo) => {
+                    campo.name = campo.name.replace(/^grupos\[\d+\]/, 'grupos[' + g + ']');
+                });
+                grupoEl.querySelectorAll('[data-horario-row]').forEach((filaEl, h) => {
+                    filaEl.querySelectorAll('[name]').forEach((campo) => {
+                        campo.name = campo.name.replace(/\.horarios\[\d+\]/, '.horarios[' + h + ']');
+                    });
+                });
+            });
+        });
+    })();
+</script>
 </body>
 </html>

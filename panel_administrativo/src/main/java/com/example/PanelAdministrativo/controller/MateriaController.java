@@ -2,20 +2,30 @@ package com.example.PanelAdministrativo.controller;
 
 import com.example.PanelAdministrativo.config.AuthInterceptor;
 import com.example.PanelAdministrativo.dto.ClaseGestionDTO;
+import com.example.PanelAdministrativo.dto.GrupoFormDTO;
+import com.example.PanelAdministrativo.dto.HorarioFormDTO;
+import com.example.PanelAdministrativo.dto.MateriaFormDTO;
 import com.example.PanelAdministrativo.exception.BusinessRuleException;
 import com.example.PanelAdministrativo.exception.ResourceNotFoundException;
+import com.example.PanelAdministrativo.model.Dia;
 import com.example.PanelAdministrativo.model.PeriodoEscolar;
 import com.example.PanelAdministrativo.service.MateriaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.propertyeditors.CustomNumberEditor;
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -25,11 +35,23 @@ import java.util.stream.Collectors;
 public class MateriaController {
 
     private static final String VISTA_GESTION = "redirect:/gestion-materias";
+    private static final String VISTA_ALTA = "alta-materia";
 
     private final MateriaService materiaService;
 
     public MateriaController(MateriaService materiaService) {
         this.materiaService = materiaService;
+    }
+
+    /**
+     * Convierte cadenas vacías en nulos para que los campos opcionales y numéricos
+     * no provoquen errores de conversión al enviar el formulario.
+     */
+    @InitBinder
+    public void configurarBinder(WebDataBinder binder) {
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
+        binder.registerCustomEditor(Integer.class, new CustomNumberEditor(Integer.class, true));
+        binder.registerCustomEditor(Long.class, new CustomNumberEditor(Long.class, true));
     }
 
     @GetMapping({"/gestion-materias", "/admin/materias"})
@@ -93,23 +115,55 @@ public class MateriaController {
         return "gestion-materias";
     }
 
+    @GetMapping("/admin/materias/nueva")
+    public String mostrarAltaMateria(Model model) {
+        if (!model.containsAttribute("materiaForm")) {
+            model.addAttribute("materiaForm", formularioNuevo());
+        }
+        cargarFormulario(model, null);
+        return VISTA_ALTA;
+    }
+
+    @GetMapping("/admin/materias/{id}/editar")
+    public String mostrarEdicionMateria(@PathVariable("id") Long id, Model model) {
+        if (!model.containsAttribute("materiaForm")) {
+            model.addAttribute("materiaForm", materiaService.obtenerFormularioEdicion(id));
+        }
+        cargarFormulario(model, id);
+        return VISTA_ALTA;
+    }
+
     @PostMapping("/admin/materias")
-    public String crearMateria(@RequestParam("nombre") String nombre,
-                               @RequestParam("clave") String clave,
-                               @RequestParam(value = "descripcion", required = false) String descripcion,
-                               @RequestParam("creditos") int creditos,
-                               @RequestParam("nrc") String nrc,
-                               @RequestParam("cupoMaximo") int cupoMaximo,
-                               @RequestParam(value = "docenteId", required = false) Long docenteId,
+    public String crearMateria(@ModelAttribute("materiaForm") MateriaFormDTO form,
                                RedirectAttributes redirectAttributes) {
         try {
-            materiaService.crearMateriaYGrupo(nombre, clave, descripcion, creditos,
-                    nrc, cupoMaximo, docenteId);
-            redirectAttributes.addFlashAttribute("mensajeExito", "La materia y su grupo se crearon correctamente.");
+            materiaService.crearMateria(form);
+            redirectAttributes.addFlashAttribute("mensajeExito", "La materia y sus grupos se crearon correctamente.");
+            return VISTA_GESTION;
         } catch (BusinessRuleException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("materiaForm", form);
             redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+            return "redirect:/admin/materias/nueva";
         }
-        return VISTA_GESTION;
+    }
+
+    @PostMapping("/admin/materias/{id}")
+    public String actualizarMateria(@PathVariable("id") Long id,
+                                    @ModelAttribute("materiaForm") MateriaFormDTO form,
+                                    RedirectAttributes redirectAttributes) {
+        form.setId(id);
+        try {
+            List<String> advertencias = materiaService.actualizarMateria(id, form);
+            redirectAttributes.addFlashAttribute("mensajeExito", "La materia y sus grupos se actualizaron correctamente.");
+            if (!advertencias.isEmpty()) {
+                redirectAttributes.addFlashAttribute("mensajeAviso", String.join(" ", advertencias));
+            }
+            return VISTA_GESTION;
+        } catch (BusinessRuleException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("materiaForm", form);
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+            return "redirect:/admin/materias/" + id + "/editar";
+        }
     }
 
     @PostMapping("/admin/materias/clases/{claseId}/cupo")
@@ -136,6 +190,27 @@ public class MateriaController {
             redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
         }
         return VISTA_GESTION;
+    }
+
+    private MateriaFormDTO formularioNuevo() {
+        MateriaFormDTO form = new MateriaFormDTO();
+        GrupoFormDTO grupo = new GrupoFormDTO();
+        grupo.getHorarios().add(new HorarioFormDTO());
+        form.getGrupos().add(grupo);
+        return form;
+    }
+
+    private void cargarFormulario(Model model, Long materiaId) {
+        PeriodoEscolar periodo = materiaService.obtenerPeriodoActivo().orElse(null);
+        model.addAttribute("planes", materiaService.obtenerPlanesActivos());
+        model.addAttribute("materias", materiaService.obtenerMateriasParaPrerrequisitos(materiaId));
+        model.addAttribute("docentes", materiaService.obtenerDocentes());
+        model.addAttribute("dias", Arrays.asList(Dia.values()));
+        model.addAttribute("periodo", periodo == null ? "Sin periodo activo" : periodo.getNombrePeriodo());
+        model.addAttribute("periodoActivo", periodo != null);
+        model.addAttribute("esEdicion", materiaId != null);
+        model.addAttribute("materiaId", materiaId);
+        model.addAttribute("accionFormulario", materiaId == null ? "/admin/materias" : "/admin/materias/" + materiaId);
     }
 
     private String normalizarEstado(String estado) {

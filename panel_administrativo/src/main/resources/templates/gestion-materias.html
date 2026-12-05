@@ -46,13 +46,14 @@
                 Portal Nexus Administración • Periodo Académico <strong th:text="${periodo}">Periodo</strong>
             </p>
         </div>
-        <button class="btn-primary desktop-btn" type="button" data-open-form>
+        <a class="btn-primary desktop-btn" th:href="@{/admin/materias/nueva}">
             <i class="fa-solid fa-plus"></i> Crear Nueva Materia
-        </button>
+        </a>
     </div>
 
     <div th:if="${mensajeExito}" class="gestion-alert success" role="status" th:text="${mensajeExito}"></div>
     <div th:if="${mensajeError}" class="gestion-alert error" role="alert" th:text="${mensajeError}"></div>
+    <div th:if="${mensajeAviso}" class="gestion-alert warning" role="status" th:text="${mensajeAviso}"></div>
     <div th:if="${!periodoActivo}" class="gestion-alert warning" role="status">
         No hay un periodo escolar activo. La oferta actual no se puede modificar ni se pueden abrir grupos.
     </div>
@@ -111,47 +112,6 @@
         </form>
     </section>
 
-    <section class="create-materia-panel" id="formulario-materia">
-        <details>
-            <summary><i class="fa-solid fa-plus"></i> Crear materia y abrir grupo</summary>
-            <form method="post" th:action="@{/admin/materias}" class="create-materia-form">
-                <fieldset th:disabled="${!periodoActivo}">
-                    <div class="create-form-grid">
-                        <label>Nombre de la materia
-                            <input name="nombre" type="text" maxlength="120" required placeholder="Ej. Arquitectura de Software">
-                        </label>
-                        <label>Clave de materia
-                            <input name="clave" type="text" maxlength="30" required placeholder="Ej. ARQ-401">
-                        </label>
-                        <label>Créditos SATCA
-                            <input name="creditos" type="number" min="1" max="16" required value="8">
-                        </label>
-                        <label>NRC / clave del grupo
-                            <input name="nrc" type="text" maxlength="30" required placeholder="Ej. 5502">
-                        </label>
-                        <label>Cupo máximo
-                            <input name="cupoMaximo" type="number" min="1" required value="30">
-                        </label>
-                        <label>Docente
-                            <select name="docenteId">
-                                <option value="">Sin asignar</option>
-                                <option th:each="docente : ${docentes}" th:value="${docente.id}"
-                                        th:text="|${docente.nombre} ${docente.apellidoPaterno}|">Docente</option>
-                            </select>
-                        </label>
-                        <label class="description-field">Descripción (opcional)
-                            <textarea name="descripcion" maxlength="400" rows="2" placeholder="Descripción breve"></textarea>
-                        </label>
-                    </div>
-                    <div class="create-form-footer">
-                        <span>Se creará un grupo dentro del periodo activo.</span>
-                        <button class="btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar materia y grupo</button>
-                    </div>
-                </fieldset>
-            </form>
-        </details>
-    </section>
-
     <section class="materias-grid" aria-label="Grupos ofertados">
         <article class="materia-card-desktop" th:each="clase : ${clases}"
                  th:classappend="${clase.cuposDisponibles == 0 ? ' full-capacity' : ''}">
@@ -181,6 +141,9 @@
             </div>
 
             <div class="card-actions-desktop">
+                <a class="btn-action" th:href="@{/admin/materias/{id}/editar(id=${clase.materiaId})}">
+                    <i class="fa-solid fa-pen"></i> Editar materia
+                </a>
                 <form method="post" class="inline-action-form" th:action="@{/admin/materias/clases/{id}/cupo(id=${clase.claseId})}">
                     <label class="visually-hidden" th:for="|cupo-${clase.claseId}|">Nuevo cupo máximo</label>
                     <input type="number" min="1" required name="cupoMaximo" th:id="|cupo-${clase.claseId}|"
@@ -217,9 +180,9 @@
                 <p>Registra la materia y su primer grupo para el periodo activo.</p>
             </div>
         </div>
-        <button class="btn-primary desktop-btn" type="button" data-open-form>
+        <a class="btn-primary desktop-btn" th:href="@{/admin/materias/nueva}">
             <i class="fa-solid fa-plus"></i> Crear Nueva Materia
-        </button>
+        </a>
     </section>
 </main>
 
@@ -227,14 +190,5 @@
     <span><i class="fa-solid fa-circle text-success"></i> Sesión administrativa • Universidad Nexus</span>
     <span th:text="|Periodo: ${periodo}|">Periodo académico</span>
 </footer>
-<script>
-    document.querySelectorAll('[data-open-form]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const details = document.querySelector('#formulario-materia details');
-            details.open = true;
-            details.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-    });
-</script>
 </body>
 </html>
