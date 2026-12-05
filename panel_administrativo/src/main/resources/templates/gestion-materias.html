@@ -161,6 +161,10 @@
                     </select>
                     <button class="btn-action" type="submit"><i class="fa-solid fa-arrow-right-arrow-left"></i> Cambiar docente</button>
                 </form>
+                <form method="post" class="inline-action-form" th:action="@{/admin/materias/clases/{id}/eliminar(id=${clase.claseId})}"
+                      onsubmit="return confirm('¿Eliminar este grupo? Solo es posible si no tiene inscripciones.');">
+                    <button class="btn-action danger" type="submit"><i class="fa-solid fa-trash"></i> Eliminar grupo</button>
+                </form>
             </div>
         </article>
 

@@ -173,6 +173,15 @@
         </fieldset>
     </form>
 
+    <!-- ELIMINAR MATERIA (solo en edición; se bloquea si tiene grupos o es prerrequisito) -->
+    <form method="post" th:if="${esEdicion}" th:action="@{/admin/materias/{id}/eliminar(id=${materiaId})}"
+          class="create-materia-form" style="margin-top: 1rem;"
+          onsubmit="return confirm('¿Eliminar esta materia? Solo es posible si no tiene grupos.');">
+        <button class="btn-action danger" type="submit">
+            <i class="fa-solid fa-trash"></i> Eliminar materia
+        </button>
+    </form>
+
     <!-- PLANTILLAS PARA NUEVOS GRUPOS Y HORARIOS -->
     <template id="tpl-grupo">
         <div class="grupo-config-card" data-grupo-row>

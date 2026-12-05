@@ -192,6 +192,28 @@ public class MateriaController {
         return VISTA_GESTION;
     }
 
+    @PostMapping("/admin/materias/{id}/eliminar")
+    public String eliminarMateria(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
+        try {
+            materiaService.eliminarMateria(id);
+            redirectAttributes.addFlashAttribute("mensajeExito", "La materia se eliminó correctamente.");
+        } catch (BusinessRuleException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return VISTA_GESTION;
+    }
+
+    @PostMapping("/admin/materias/clases/{claseId}/eliminar")
+    public String eliminarGrupo(@PathVariable("claseId") Long claseId, RedirectAttributes redirectAttributes) {
+        try {
+            materiaService.eliminarGrupo(claseId);
+            redirectAttributes.addFlashAttribute("mensajeExito", "El grupo se eliminó correctamente.");
+        } catch (BusinessRuleException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return VISTA_GESTION;
+    }
+
     private MateriaFormDTO formularioNuevo() {
         MateriaFormDTO form = new MateriaFormDTO();
         GrupoFormDTO grupo = new GrupoFormDTO();

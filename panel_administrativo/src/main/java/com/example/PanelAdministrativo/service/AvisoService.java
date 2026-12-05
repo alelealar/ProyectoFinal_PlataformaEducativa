@@ -2,6 +2,7 @@ package com.example.PanelAdministrativo.service;
 
 import com.example.PanelAdministrativo.dto.AvisoDTO;
 import com.example.PanelAdministrativo.exception.BusinessRuleException;
+import com.example.PanelAdministrativo.exception.ResourceNotFoundException;
 import com.example.PanelAdministrativo.model.Aviso;
 import com.example.PanelAdministrativo.model.Rol;
 import com.example.PanelAdministrativo.repository.AvisoRepository;
@@ -56,6 +57,44 @@ public class AvisoService {
 
     @Transactional
     public Aviso publicar(String titulo, String contenido, String prioridad, String destinatarios) {
+        Aviso aviso = construirAviso(titulo, contenido, prioridad, destinatarios);
+        aviso.setFechaCreacion(LocalDateTime.now());
+        return avisoRepository.save(aviso);
+    }
+
+    /**
+     * Edita un aviso existente. Conserva la fecha de creación original y recalcula
+     * la cantidad de destinatarios según el grupo elegido.
+     */
+    @Transactional
+    public Aviso actualizar(Long id, String titulo, String contenido, String prioridad, String destinatarios) {
+        Aviso existente = avisoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el aviso solicitado."));
+        Aviso datos = construirAviso(titulo, contenido, prioridad, destinatarios);
+
+        existente.setTitulo(datos.getTitulo());
+        existente.setContenido(datos.getContenido());
+        existente.setPrioridad(datos.getPrioridad());
+        existente.setDestinatarios(datos.getDestinatarios());
+        existente.setCantidadDestinatarios(datos.getCantidadDestinatarios());
+        return avisoRepository.save(existente);
+    }
+
+    /**
+     * Elimina un aviso del historial.
+     */
+    @Transactional
+    public void eliminar(Long id) {
+        Aviso aviso = avisoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el aviso solicitado."));
+        avisoRepository.delete(aviso);
+    }
+
+    /**
+     * Valida y normaliza los datos de un aviso. Es compartido por alta y edición,
+     * para que ambas apliquen exactamente las mismas reglas.
+     */
+    private Aviso construirAviso(String titulo, String contenido, String prioridad, String destinatarios) {
         String tituloNormalizado = titulo == null ? "" : titulo.trim();
         String contenidoNormalizado = contenido == null ? "" : contenido.trim();
         if (tituloNormalizado.isBlank() || tituloNormalizado.length() > 120) {
@@ -76,9 +115,8 @@ public class AvisoService {
         aviso.setContenido(contenidoNormalizado);
         aviso.setPrioridad(prioridadNormalizada);
         aviso.setDestinatarios(destinatariosNormalizados);
-        aviso.setFechaCreacion(LocalDateTime.now());
         aviso.setCantidadDestinatarios((int) contarDestinatarios(destinatariosNormalizados));
-        return avisoRepository.save(aviso);
+        return aviso;
     }
 
     private String normalizarDestinatarios(String destinatarios) {

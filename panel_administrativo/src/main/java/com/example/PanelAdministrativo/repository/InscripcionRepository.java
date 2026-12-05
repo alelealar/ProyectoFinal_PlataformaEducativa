@@ -52,4 +52,13 @@ public interface InscripcionRepository extends JpaRepository<Inscripcion, Long> 
     @Query("SELECT i FROM Inscripcion i WHERE i.clase.id = :claseId AND i.estado <> :estadoBaja")
     List<Inscripcion> findActivasPorClaseWithLock(@Param("claseId") Long claseId,
                                                   @Param("estadoBaja") EstadoInscripcion estadoBaja);
+
+    /**
+     * Cuenta todas las inscripciones de una clase, incluidas las dadas de baja, porque todas
+     * referencian la clase y bloquean su eliminación.
+     *
+     * @param claseId identificador de la clase
+     * @return número de inscripciones registradas en la clase
+     */
+    long countByClase_Id(Long claseId);
 }

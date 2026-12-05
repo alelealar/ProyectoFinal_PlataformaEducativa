@@ -16,6 +16,7 @@ import com.example.PanelAdministrativo.model.PlanEstudio;
 import com.example.PanelAdministrativo.model.PlanMateria;
 import com.example.PanelAdministrativo.repository.ClaseRepository;
 import com.example.PanelAdministrativo.repository.HorarioClaseRepository;
+import com.example.PanelAdministrativo.repository.InscripcionRepository;
 import com.example.PanelAdministrativo.repository.MaestroRepository;
 import com.example.PanelAdministrativo.repository.MateriaRepository;
 import com.example.PanelAdministrativo.repository.PeriodoEscolarRepository;
@@ -75,6 +76,9 @@ public class MateriaService {
 
     @Autowired
     private HorarioClaseRepository horarioClaseRepository;
+
+    @Autowired
+    private InscripcionRepository inscripcionRepository;
 
     public List<Materia> obtenerTodas() {
         return materiaRepository.findAll();
@@ -189,6 +193,50 @@ public class MateriaService {
 
         asignarPlan(materia, form);
         return guardarGrupos(materia, periodo, grupos);
+    }
+
+    /**
+     * Elimina un grupo y sus horarios. Se bloquea si el grupo tiene inscripciones de cualquier estado,
+     * porque el historial del alumno depende de él.
+     */
+    @Transactional
+    public void eliminarGrupo(Long claseId) {
+        Clase clase = claseRepository.findById(claseId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el grupo solicitado."));
+
+        long inscripciones = inscripcionRepository.countByClase_Id(claseId);
+        if (inscripciones > 0) {
+            throw new BusinessRuleException("No se puede eliminar el grupo " + clase.getClave()
+                    + " porque tiene " + inscripciones + " inscripción(es) registrada(s).");
+        }
+
+        horarioClaseRepository.deleteByClase_Id(claseId);
+        claseRepository.delete(clase);
+    }
+
+    /**
+     * Elimina una materia. Se bloquea si tiene grupos o si otra materia la requiere como prerrequisito.
+     */
+    @Transactional
+    public void eliminarMateria(Long materiaId) {
+        Materia materia = materiaRepository.findById(materiaId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la materia solicitada."));
+
+        long grupos = claseRepository.countByMateria_Id(materiaId);
+        if (grupos > 0) {
+            throw new BusinessRuleException("No se puede eliminar la materia " + materia.getClave()
+                    + " porque tiene " + grupos + " grupo(s) registrado(s). Elimina primero sus grupos.");
+        }
+
+        for (Materia otra : materiaRepository.findAll()) {
+            if (!Objects.equals(otra.getId(), materiaId) && otra.getPrerrequisitos().contains(materia)) {
+                throw new BusinessRuleException("No se puede eliminar la materia " + materia.getClave()
+                        + " porque " + otra.getClave() + " la requiere como prerrequisito.");
+            }
+        }
+
+        planMateriaRepository.deleteAll(planMateriaRepository.findByMateria_Id(materiaId));
+        materiaRepository.delete(materia);
     }
 
     @Transactional

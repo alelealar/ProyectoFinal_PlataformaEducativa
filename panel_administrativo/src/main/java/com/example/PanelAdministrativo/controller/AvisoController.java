@@ -2,12 +2,14 @@ package com.example.PanelAdministrativo.controller;
 
 import com.example.PanelAdministrativo.config.AuthInterceptor;
 import com.example.PanelAdministrativo.exception.BusinessRuleException;
+import com.example.PanelAdministrativo.exception.ResourceNotFoundException;
 import com.example.PanelAdministrativo.service.AvisoService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -44,6 +46,33 @@ public class AvisoController {
                     "Aviso guardado en el historial para " + aviso.getCantidadDestinatarios()
                             + " cuentas. La integración con push/correo no está configurada.");
         } catch (BusinessRuleException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/avisos";
+    }
+
+    @PostMapping("/admin/avisos/{id}")
+    public String actualizarAviso(@PathVariable("id") Long id,
+                                  @RequestParam("titulo") String titulo,
+                                  @RequestParam("contenido") String contenido,
+                                  @RequestParam("prioridad") String prioridad,
+                                  @RequestParam("destinatarios") String destinatarios,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            avisoService.actualizar(id, titulo, contenido, prioridad, destinatarios);
+            redirectAttributes.addFlashAttribute("mensajeExito", "El aviso se actualizó correctamente.");
+        } catch (BusinessRuleException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/avisos";
+    }
+
+    @PostMapping("/admin/avisos/{id}/eliminar")
+    public String eliminarAviso(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
+        try {
+            avisoService.eliminar(id);
+            redirectAttributes.addFlashAttribute("mensajeExito", "El aviso se eliminó del historial.");
+        } catch (ResourceNotFoundException ex) {
             redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
         }
         return "redirect:/avisos";

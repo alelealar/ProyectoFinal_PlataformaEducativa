@@ -23,6 +23,8 @@ public interface ClaseRepository extends JpaRepository<Clase, Long> {
 
     boolean existsByClaveIgnoreCaseAndIdNot(String clave, Long id);
 
+    long countByMateria_Id(Long materiaId);
+
     /**
      * Consulta una clase por su identificador adquiriendo un bloqueo pesimista de escritura
      * ({@code PESSIMISTIC_WRITE}) para serializar inscripciones concurrentes al último cupo disponible.
