@@ -1,6 +1,9 @@
 /**
- * Lógica de oferta académica, agrupación por materia, búsqueda por texto,
- * filtro de disponibilidad y contador dinámico de grupos con cupo en Carga Académica.
+ * Lógica completa de Carga Académica:
+ * -Oferta agrupada desde GET /api/clases, búsqueda y filtro de disponibilidad
+ * -Seriación visual explícita y bloqueo de materias sin prerrequisitos aprobados
+ * -Validación inmediata de empalmes horarios en cliente (hayEmpalme) y manejo de 409
+ * -Alta (POST /api/alumnos/me/inscripciones) y baja con confirmación (DELETE) sin recargar
  */
 (function (global) {
     'use strict';
@@ -20,9 +23,12 @@
     const state = {
         clases: [],
         materiasAgrupadas: [],
-        enrolledClaseIds: new Set(),
+        inscripcionesActivas: [],
+        enrolledByClaseId: new Map(),
+        selectedClaseIds: new Set(),
         searchQuery: '',
-        availabilityFilter: 'todas'
+        availabilityFilter: 'todas',
+        isSubmitting: false
     };
 
     /**
@@ -42,23 +48,8 @@
             .toLowerCase();
     }
 
-    /**
-     * Escapa caracteres especiales HTML para evitar inyección al renderizar datos de la API.
-     *
-     * @param {string|number|null|undefined} value valor a escapar
-     * @returns {string} texto seguro para HTML
-     */
-    function escapeHtml(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-        return String(value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
+    const escapeHtml = (value) => global.NexusApi.escapeHtml(value);
+    const toMinutes = (timeValue) => global.NexusApi.toMinutes(timeValue);
 
     /**
      * Formatea una hora recibida como HH:mm:ss a HH:mm.
@@ -71,6 +62,86 @@
             return '--:--';
         }
         return timeValue.slice(0, 5);
+    }
+
+    /**
+     * Determina si existe traslape horario entre dos bloques individuales o entre dos clases.
+     * Evalúa coincidencia de día e intervalos semiabiertos [horaEntrada, horaSalida),
+     * permitiendo bloques contiguos (ej. 10:00-12:00 y 12:00-14:00).
+     *
+     * @param {object} a bloque horario ({dia, horaEntrada, horaSalida}) o ClaseCatalogoDTO ({horarios})
+     * @param {object} b bloque horario ({dia, horaEntrada, horaSalida}) o ClaseCatalogoDTO ({horarios})
+     * @returns {boolean} {@code true} si existe al menos un traslape de horario
+     */
+    function hayEmpalme(a, b) {
+        if (!a || !b) {
+            return false;
+        }
+
+        if (Array.isArray(a.horarios) || Array.isArray(b.horarios)) {
+            const horariosA = Array.isArray(a.horarios) ? a.horarios : [a];
+            const horariosB = Array.isArray(b.horarios) ? b.horarios : [b];
+            return horariosA.some((bloqueA) =>
+                horariosB.some((bloqueB) => hayEmpalme(bloqueA, bloqueB))
+            );
+        }
+
+        if (!a.dia || !b.dia || a.dia !== b.dia) {
+            return false;
+        }
+
+        const startA = toMinutes(a.horaEntrada);
+        const endA = toMinutes(a.horaSalida);
+        const startB = toMinutes(b.horaEntrada);
+        const endB = toMinutes(b.horaSalida);
+        if (startA === null || endA === null || startB === null || endB === null) {
+            return false;
+        }
+        if (startA >= endA || startB >= endB) {
+            return false;
+        }
+
+        return startA < endB && startB < endA;
+    }
+
+    /**
+     * Encuentra el primer bloque en conflicto entre dos clases para construir mensajes descriptivos.
+     *
+     * @param {object} claseA primera clase
+     * @param {object} claseB segunda clase
+     * @returns {string|null} texto del bloque traslapado o null si no hay empalme
+     */
+    function findOverlappingBlockLabel(claseA, claseB) {
+        if (!claseA || !claseB || !Array.isArray(claseA.horarios) || !Array.isArray(claseB.horarios)) {
+            return null;
+        }
+        for (const bloqueA of claseA.horarios) {
+            for (const bloqueB of claseB.horarios) {
+                if (hayEmpalme(bloqueA, bloqueB)) {
+                    const diaLabel = DIAS_CORTOS[bloqueB.dia] || bloqueB.dia;
+                    return `${diaLabel} ${formatTime(bloqueB.horaEntrada)}–${formatTime(bloqueB.horaSalida)}`;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Construye el nombre legible de una clase combinando materia y grupo.
+     *
+     * @param {object} clase objeto ClaseCatalogoDTO
+     * @returns {string} etiqueta legible de la clase
+     */
+    function formatClaseName(clase) {
+        if (!clase) {
+            return 'Clase';
+        }
+        const materia = clase.materiaNombre || '';
+        const grupo = clase.nombre || '';
+        if (materia && grupo && normalizeText(materia) !== normalizeText(grupo)) {
+            return `${materia} (${grupo})`;
+        }
+        return materia || grupo || clase.clave || `Clase ${clase.id}`;
     }
 
     /**
@@ -154,6 +225,85 @@
         });
 
         return Array.from(gruposMap.values()).sort((a, b) => a.clave.localeCompare(b.clave, 'es'));
+    }
+
+    /**
+     * Evalúa empalmes horarios entre la selección actual, las inscripciones activas
+     * y entre las propias clases seleccionadas.
+     *
+     * @returns {{conflictsByClaseId: Map<number, string>, messages: string[]}} mapa de conflictos por clase y mensajes únicos
+     */
+    function detectSelectionConflicts() {
+        const conflictsByClaseId = new Map();
+        const messages = [];
+        const seenPairs = new Set();
+
+        const selectedClasses = state.clases.filter((c) => state.selectedClaseIds.has(c.id));
+        const activeClasses = state.inscripcionesActivas
+            .map((ins) => ins && ins.clase)
+            .filter(Boolean);
+
+        // 1. Comparar selección actual contra inscripciones activas
+        selectedClasses.forEach((sel) => {
+            activeClasses.forEach((act) => {
+                if (sel.id === act.id) {
+                    return;
+                }
+                const block = findOverlappingBlockLabel(sel, act);
+                if (block) {
+                    const msg = `${formatClaseName(sel)} se empalma con tu clase inscrita ${formatClaseName(act)} (${block}).`;
+                    conflictsByClaseId.set(sel.id, `Choca con: ${formatClaseName(act)} (${block})`);
+                    const pairKey = `act:${sel.id}-${act.id}`;
+                    if (!seenPairs.has(pairKey)) {
+                        seenPairs.add(pairKey);
+                        messages.push(msg);
+                    }
+                }
+            });
+        });
+
+        // 2. Comparar selección actual entre sí
+        for (let i = 0; i < selectedClasses.length; i += 1) {
+            for (let j = i + 1; j < selectedClasses.length; j += 1) {
+                const a = selectedClasses[i];
+                const b = selectedClasses[j];
+                const block = findOverlappingBlockLabel(a, b);
+                if (block) {
+                    const msg = `${formatClaseName(a)} se empalma con ${formatClaseName(b)} (${block}).`;
+                    if (!conflictsByClaseId.has(a.id)) {
+                        conflictsByClaseId.set(a.id, `Choca con: ${formatClaseName(b)} (${block})`);
+                    }
+                    if (!conflictsByClaseId.has(b.id)) {
+                        conflictsByClaseId.set(b.id, `Choca con: ${formatClaseName(a)} (${block})`);
+                    }
+                    const pairKey = `sel:${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+                    if (!seenPairs.has(pairKey)) {
+                        seenPairs.add(pairKey);
+                        messages.push(msg);
+                    }
+                }
+            }
+        }
+
+        // 3. Advertencia preventiva en grupos no seleccionados que choquen con carga/selección actual
+        const comparisonPool = [...activeClasses, ...selectedClasses];
+        state.clases.forEach((candidate) => {
+            if (state.selectedClaseIds.has(candidate.id) || state.enrolledByClaseId.has(candidate.id)) {
+                return;
+            }
+            for (const existing of comparisonPool) {
+                if (candidate.id === existing.id) {
+                    continue;
+                }
+                const block = findOverlappingBlockLabel(candidate, existing);
+                if (block) {
+                    conflictsByClaseId.set(candidate.id, `Choca con: ${formatClaseName(existing)} (${block})`);
+                    break;
+                }
+            }
+        });
+
+        return { conflictsByClaseId, messages };
     }
 
     /**
@@ -292,22 +442,57 @@
     }
 
     /**
-     * Renderiza el HTML de una tarjeta de grupo individual reflejando cupos y horarios reales.
+     * Renderiza la lista explícita de prerrequisitos de una materia como chips informativos.
+     *
+     * @param {Array<object>} prerrequisitos lista de PrerrequisitoDTO
+     * @returns {string} HTML de los chips de prerrequisitos o cadena vacía si no aplica
+     */
+    function renderPrerequisiteChips(prerrequisitos) {
+        if (!Array.isArray(prerrequisitos) || prerrequisitos.length === 0) {
+            return '';
+        }
+        const chipsHtml = prerrequisitos.map((prereq) => {
+            const label = prereq.clave
+                ? `${prereq.clave} ${prereq.nombre || ''}`.trim()
+                : (prereq.nombre || 'Prerrequisito');
+            const chipClass = prereq.aprobado ? 'prereq-chip--ok' : 'prereq-chip--missing';
+            const iconClass = prereq.aprobado ? 'fa-check' : 'fa-lock';
+            const statusText = prereq.aprobado ? 'Aprobada' : 'Pendiente';
+            return `<span class="prereq-chip ${chipClass}"><i class="fa-solid ${iconClass}" aria-hidden="true"></i> ${escapeHtml(label)} (${statusText})</span>`;
+        }).join('');
+
+        return `<div class="prereq-chips" aria-label="Prerrequisitos de la materia">${chipsHtml}</div>`;
+    }
+
+    /**
+     * Renderiza el HTML de una tarjeta de grupo con su estado, empalmes y acciones disponibles.
      *
      * @param {object} materia materia padre
      * @param {object} grupo objeto ClaseCatalogoDTO
+     * @param {Map<number, string>} conflictsByClaseId mapa de mensajes de empalme por claseId
      * @returns {string} HTML de la tarjeta del grupo
      */
-    function renderGroupCard(materia, grupo) {
+    function renderGroupCard(materia, grupo, conflictsByClaseId) {
         const cupoMaximo = Math.max(grupo.cupoMaximo || 0, 0);
         const cupoDisponible = Math.max(grupo.cupoDisponible || 0, 0);
         const ocupados = Math.max(cupoMaximo - cupoDisponible, 0);
         const porcentaje = cupoMaximo > 0 ? Math.min(100, Math.round((ocupados / cupoMaximo) * 100)) : 100;
 
-        const estaInscrito = state.enrolledClaseIds.has(grupo.id);
+        const inscripcion = state.enrolledByClaseId.get(grupo.id) || null;
+        const estaInscrito = Boolean(inscripcion);
+        const estaSeleccionado = state.selectedClaseIds.has(grupo.id);
         const bloqueadaPorSeriacion = materia.estadoSeriacion === 'BLOQUEADA';
         const sinCupo = cupoDisponible <= 0;
+        const empalmeMensaje = conflictsByClaseId.get(grupo.id) || '';
         const disabled = bloqueadaPorSeriacion || sinCupo || estaInscrito;
+
+        const faltantes = materia.prerrequisitos
+            .filter((p) => p && !p.aprobado)
+            .map((p) => p.nombre || p.clave)
+            .filter(Boolean);
+        const motivoBloqueo = faltantes.length > 0
+            ? `Bloqueada (falta: ${faltantes.join(', ')})`
+            : 'Bloqueada por seriación';
 
         const { horarioTexto, aulaTexto } = formatHorarios(grupo.horarios);
         const docenteTexto = grupo.docente && grupo.docente.trim() !== ''
@@ -319,13 +504,20 @@
             statusPillHtml = '<span class="status-pill-blue">Inscrito</span>';
         } else if (bloqueadaPorSeriacion) {
             statusPillHtml = '<span class="badge-status-locked">Bloqueada</span>';
+        } else if (empalmeMensaje) {
+            statusPillHtml = '<span class="badge-empalme-warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Empalme</span>';
+        } else if (estaSeleccionado) {
+            statusPillHtml = '<span class="status-pill-blue">Seleccionada</span>';
         } else if (sinCupo) {
             statusPillHtml = '<span class="badge-status-locked">Sin cupo</span>';
         }
 
         const cardClasses = ['grupo-card'];
-        if (estaInscrito) {
+        if (estaInscrito || estaSeleccionado) {
             cardClasses.push('grupo-selected');
+        }
+        if (empalmeMensaje && !estaInscrito) {
+            cardClasses.push('grupo-empalme');
         }
         if (disabled && !estaInscrito) {
             cardClasses.push('grupo-card--disabled');
@@ -333,6 +525,35 @@
 
         const radioId = `grupo-${grupo.id}`;
         const radioName = `materia_${escapeHtml(materia.clave)}`;
+
+        let footerActionHtml = '';
+        if (estaInscrito && inscripcion) {
+            footerActionHtml = `
+                <div class="grupo-actions-row">
+                    <span class="status-pill-blue">Inscripción activa</span>
+                    <button type="button" class="btn-baja-clase" data-action="drop" data-inscripcion-id="${escapeHtml(inscripcion.id)}">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Dar de baja
+                    </button>
+                </div>
+            `;
+        } else if (bloqueadaPorSeriacion) {
+            footerActionHtml = `
+                <div class="grupo-actions-row">
+                    <button type="button" class="btn-inscribir-bloqueado" disabled aria-disabled="true">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i> ${escapeHtml(motivoBloqueo)}
+                    </button>
+                </div>
+            `;
+        } else if (estaSeleccionado) {
+            footerActionHtml = `
+                <div class="grupo-actions-row">
+                    <span class="status-pill-blue">Lista para inscribir</span>
+                    <button type="button" class="btn-quitar-seleccion" data-action="deselect" data-clase-id="${escapeHtml(grupo.id)}">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i> Quitar
+                    </button>
+                </div>
+            `;
+        }
 
         return `
             <article class="${cardClasses.join(' ')}" data-clase-id="${escapeHtml(grupo.id)}">
@@ -344,7 +565,8 @@
                             name="${radioName}"
                             value="${escapeHtml(grupo.id)}"
                             class="grupo-radio"
-                            ${estaInscrito ? 'checked' : ''}
+                            data-materia-key="${escapeHtml(materia.clave)}"
+                            ${estaInscrito || estaSeleccionado ? 'checked' : ''}
                             ${disabled ? 'disabled' : ''}
                         >
                         <span class="custom-radio">
@@ -364,6 +586,8 @@
                     <li><i class="fa-solid fa-city" aria-hidden="true"></i> ${escapeHtml(aulaTexto)}</li>
                 </ul>
 
+                ${empalmeMensaje ? `<p class="empalme-msg"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(empalmeMensaje)}</p>` : ''}
+
                 <div class="cupos-box">
                     <div class="cupos-labels">
                         <span>Capacidad: <strong>${ocupados} / ${cupoMaximo} cupos</strong></span>
@@ -373,22 +597,26 @@
                         <div class="cupos-fill" style="width: ${porcentaje}%;"></div>
                     </div>
                 </div>
+
+                ${footerActionHtml}
             </article>
         `;
     }
 
     /**
-     * Renderiza el acordeón de una materia con sus prerrequisitos, estado de seriación y grupos filtrados.
+     * Renderiza el acordeón de una materia con sus prerrequisitos explícitos, estado de seriación y grupos.
      *
      * @param {object} materia materia agrupada
      * @param {Array<object>} gruposVisibles grupos visibles para el filtro actual
      * @param {boolean} isOpen determina si el bloque inicia expandido
+     * @param {Map<number, string>} conflictsByClaseId mapa de empalmes por claseId
      * @returns {string} HTML del bloque {@code <details class="materia-item">}
      */
-    function renderMateriaCard(materia, gruposVisibles, isOpen) {
+    function renderMateriaCard(materia, gruposVisibles, isOpen, conflictsByClaseId) {
         const esBloqueada = materia.estadoSeriacion === 'BLOQUEADA';
         const esCumplida = materia.estadoSeriacion === 'CUMPLIDA';
-        const tieneInscrita = gruposVisibles.some((g) => state.enrolledClaseIds.has(g.id));
+        const tieneInscrita = gruposVisibles.some((g) => state.enrolledByClaseId.has(g.id));
+        const tieneSeleccionada = gruposVisibles.some((g) => state.selectedClaseIds.has(g.id));
         const gruposConCupo = gruposVisibles.filter((g) => (g.cupoDisponible || 0) > 0).length;
 
         const faltantes = materia.prerrequisitos.filter((p) => p && !p.aprobado);
@@ -400,6 +628,8 @@
         let estadoBadgeHtml = '';
         if (tieneInscrita) {
             estadoBadgeHtml = '<span class="badge-status-selected"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Inscrita</span>';
+        } else if (tieneSeleccionada) {
+            estadoBadgeHtml = '<span class="badge-status-selected"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> 1 Seleccionado</span>';
         } else if (esBloqueada) {
             estadoBadgeHtml = '<span class="badge-status-locked"><i class="fa-solid fa-lock" aria-hidden="true"></i> Bloqueada por Seriación</span>';
         }
@@ -432,14 +662,17 @@
                     <i class="fa-solid fa-shield-halved lock-icon" aria-hidden="true"></i>
                     <div>
                         <h4>Asignatura Bloqueada por Seriación</h4>
-                        <p>Debes aprobar los siguientes prerrequisitos antes de inscribir esta materia:</p>
+                        <p>No puedes inscribir ni seleccionar esta materia hasta aprobar: <strong>${escapeHtml(faltantesTexto)}</strong>.</p>
                         <ul class="prereq-list">${listaPrereqsHtml}</ul>
                     </div>
                 </div>
             `;
         }
 
-        const groupsHtml = gruposVisibles.map((grupo) => renderGroupCard(materia, grupo)).join('');
+        const prereqChipsHtml = renderPrerequisiteChips(materia.prerrequisitos);
+        const groupsHtml = gruposVisibles
+            .map((grupo) => renderGroupCard(materia, grupo, conflictsByClaseId))
+            .join('');
 
         return `
             <details class="materia-item ${esBloqueada ? 'materia-bloqueada' : ''}" ${isOpen ? 'open' : ''}>
@@ -452,6 +685,7 @@
                         </div>
                         <h3>${escapeHtml(materia.nombre)}</h3>
                         ${subtituloHtml}
+                        ${prereqChipsHtml}
                     </div>
                     <span class="toggle-btn" aria-hidden="true">
                         <i class="fa-solid fa-chevron-down"></i>
@@ -471,10 +705,126 @@
     }
 
     /**
-     * Filtra y renderiza el catálogo completo en el DOM a partir del estado actual.
+     * Actualiza la visibilidad del banner de empalme inmediato y el estado del botón confirmar.
+     *
+     * @param {{messages: string[]}} conflictReport reporte devuelto por {@link detectSelectionConflicts}
+     */
+    function updateConflictBannerAndConfirmBar(conflictReport) {
+        const banner = document.getElementById('empalme-alert-banner');
+        const bannerMsg = document.getElementById('empalme-alert-mensaje');
+        const confirmBtn = document.getElementById('btn-confirmar-carga');
+        const confirmNote = document.getElementById('confirm-note');
+
+        const hasConflict = conflictReport.messages.length > 0;
+        if (banner && bannerMsg) {
+            if (hasConflict) {
+                bannerMsg.textContent = conflictReport.messages.join(' ');
+                banner.hidden = false;
+            } else {
+                bannerMsg.textContent = '';
+                banner.hidden = true;
+            }
+        }
+
+        const selectedCount = state.selectedClaseIds.size;
+        const enrolledCount = state.enrolledByClaseId.size;
+        const enrolledCredits = state.inscripcionesActivas.reduce(
+            (sum, ins) => sum + (ins && ins.clase && Number.isFinite(ins.clase.creditos) ? ins.clase.creditos : 0),
+            0
+        );
+        const selectedCredits = state.clases
+            .filter((c) => state.selectedClaseIds.has(c.id))
+            .reduce((sum, c) => sum + (Number.isFinite(c.creditos) ? c.creditos : 0), 0);
+        const totalCredits = enrolledCredits + selectedCredits;
+
+        const resumenInscritas = document.getElementById('resumen-inscritas');
+        const resumenSeleccionadas = document.getElementById('resumen-seleccionadas');
+        const resumenCreditos = document.getElementById('resumen-creditos');
+
+        if (resumenInscritas) {
+            resumenInscritas.textContent = `${enrolledCount} ${enrolledCount === 1 ? 'inscrita' : 'inscritas'}`;
+        }
+        if (resumenSeleccionadas) {
+            resumenSeleccionadas.textContent = `• ${selectedCount} por inscribir`;
+        }
+        if (resumenCreditos) {
+            resumenCreditos.textContent = `• ${totalCredits} créditos`;
+        }
+
+        if (confirmBtn) {
+            confirmBtn.disabled = state.isSubmitting || selectedCount === 0 || hasConflict;
+        }
+        if (confirmNote) {
+            if (hasConflict) {
+                confirmNote.textContent = 'Resuelve el empalme de horario antes de confirmar tu carga.';
+            } else if (selectedCount > 0) {
+                confirmNote.textContent = `Listo para inscribir ${selectedCount} ${selectedCount === 1 ? 'clase' : 'clases'} (${selectedCredits} créditos nuevos).`;
+            } else {
+                confirmNote.textContent = 'Selecciona al menos un grupo disponible para inscribir.';
+            }
+        }
+    }
+
+    /**
+     * Renderiza la lista de materias inscritas con botones reales de baja y actualiza la vista rápida de horario.
+     */
+    function renderEnrolledListAndSchedulePreview() {
+        const listEl = document.getElementById('mis-inscripciones-lista');
+        const countEl = document.getElementById('mis-inscripciones-count');
+        const previewEl = document.getElementById('horario-carga-preview');
+
+        const activas = state.inscripcionesActivas;
+        if (countEl) {
+            countEl.textContent = `${activas.length} ${activas.length === 1 ? 'activa' : 'activas'}`;
+        }
+
+        if (listEl) {
+            if (activas.length === 0) {
+                listEl.innerHTML = `
+                    <div class="storefront-state-card">
+                        <i class="fa-regular fa-rectangle-list" aria-hidden="true"></i>
+                        <h3>Aún no tienes materias inscritas</h3>
+                        <p>Selecciona grupos disponibles del catálogo y confirma tu carga académica.</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = activas.map((ins) => {
+                    const clase = ins.clase || {};
+                    const { horarioTexto, aulaTexto } = formatHorarios(clase.horarios);
+                    const titulo = formatClaseName(clase);
+                    return `
+                        <article class="inscripcion-activa-card" data-inscripcion-id="${escapeHtml(ins.id)}">
+                            <div class="inscripcion-activa-info">
+                                <span class="code-tag">${escapeHtml(clase.materiaClave || clase.clave || '')}</span>
+                                <h4>${escapeHtml(titulo)}</h4>
+                                <p>NRC ${escapeHtml(clase.clave || '-')} • ${escapeHtml(horarioTexto)} • ${escapeHtml(aulaTexto)} • ${escapeHtml(clase.creditos || 0)} créd.</p>
+                            </div>
+                            <button type="button" class="btn-baja-clase" data-action="drop" data-inscripcion-id="${escapeHtml(ins.id)}">
+                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Dar de baja
+                            </button>
+                        </article>
+                    `;
+                }).join('');
+            }
+        }
+
+        if (previewEl) {
+            if (global.NexusHorario && typeof global.NexusHorario.renderWeeklyGrid === 'function') {
+                global.NexusHorario.renderWeeklyGrid(previewEl, activas, { interactive: false });
+            } else if (activas.length === 0) {
+                previewEl.innerHTML = '<p class="user-id">Sin clases inscritas para mostrar en horario.</p>';
+            }
+        }
+    }
+
+    /**
+     * Filtra y renderiza el catálogo completo en el DOM junto con conflictos, resumen y horario.
      */
     function renderCatalog() {
         const container = document.getElementById('catalogo-materias');
+        const conflictReport = detectSelectionConflicts();
+        updateConflictBannerAndConfirmBar(conflictReport);
+
         if (!container) {
             return;
         }
@@ -518,39 +868,44 @@
             return;
         }
 
-        const expandAll = normalizedQuery !== '' || materiasFiltradas.length <= 2;
+        const expandAll = normalizedQuery !== '' || materiasFiltradas.length <= 3;
         container.innerHTML = materiasFiltradas
-            .map((item, index) => renderMateriaCard(item.materia, item.grupos, expandAll || index === 0))
+            .map((item, index) =>
+                renderMateriaCard(
+                    item.materia,
+                    item.grupos,
+                    expandAll || index === 0 || item.grupos.some((g) => state.selectedClaseIds.has(g.id)),
+                    conflictReport.conflictsByClaseId
+                )
+            )
             .join('');
     }
 
     /**
-     * Actualiza la tarjeta de créditos y resumen inferior con las inscripciones activas del alumno.
+     * Actualiza la tarjeta de créditos y el mapa de inscripciones activas del alumno.
      *
      * @param {Array<object>} inscripciones lista de InscripcionAlumnoDTO
      */
     function renderEnrolledSummary(inscripciones) {
-        state.enrolledClaseIds = new Set();
+        state.inscripcionesActivas = Array.isArray(inscripciones) ? inscripciones : [];
+        state.enrolledByClaseId = new Map();
         let totalCreditos = 0;
 
-        if (Array.isArray(inscripciones)) {
-            inscripciones.forEach((ins) => {
-                if (ins && ins.clase) {
-                    state.enrolledClaseIds.add(ins.clase.id);
-                    totalCreditos += Number.isFinite(ins.clase.creditos) ? ins.clase.creditos : 0;
-                }
-            });
-        }
+        state.inscripcionesActivas.forEach((ins) => {
+            if (ins && ins.clase) {
+                state.enrolledByClaseId.set(ins.clase.id, ins);
+                state.selectedClaseIds.delete(ins.clase.id);
+                totalCreditos += Number.isFinite(ins.clase.creditos) ? ins.clase.creditos : 0;
+            }
+        });
 
-        const cantidad = state.enrolledClaseIds.size;
+        const cantidad = state.enrolledByClaseId.size;
         const porcentaje = Math.min(100, Math.round((totalCreditos / MAX_CREDITOS_PERIODO) * 100));
 
         const creditosEl = document.getElementById('creditos-actuales');
         const barraEl = document.getElementById('creditos-barra');
         const pillEl = document.getElementById('creditos-resumen-pill');
         const estadoEl = document.getElementById('creditos-estado-texto');
-        const resumenAsignaturasEl = document.getElementById('resumen-inscritas');
-        const resumenCreditosEl = document.getElementById('resumen-creditos');
 
         if (creditosEl) {
             creditosEl.textContent = String(totalCreditos);
@@ -564,12 +919,8 @@
         if (estadoEl) {
             estadoEl.textContent = totalCreditos >= 12 ? 'Carga en rango permitido' : 'Puedes agregar materias a tu carga';
         }
-        if (resumenAsignaturasEl) {
-            resumenAsignaturasEl.textContent = `${cantidad} ${cantidad === 1 ? 'asignatura inscrita' : 'asignaturas inscritas'}`;
-        }
-        if (resumenCreditosEl) {
-            resumenCreditosEl.textContent = `• ${totalCreditos} créditos`;
-        }
+
+        renderEnrolledListAndSchedulePreview();
     }
 
     /**
@@ -605,6 +956,150 @@
     }
 
     /**
+     * Selecciona un grupo del catálogo validando que la materia no esté bloqueada por seriación.
+     * Mantiene como máximo un grupo seleccionado por materia y dispara la validación de empalmes.
+     *
+     * @param {number} claseId identificador de la clase seleccionada
+     */
+    function selectGrupo(claseId) {
+        const clase = state.clases.find((c) => c.id === claseId);
+        if (!clase || clase.estadoSeriacion === 'BLOQUEADA' || (clase.cupoDisponible || 0) <= 0) {
+            return;
+        }
+        if (state.enrolledByClaseId.has(claseId)) {
+            return;
+        }
+
+        const materia = state.materiasAgrupadas.find((m) => m.grupos.some((g) => g.id === claseId));
+        if (materia) {
+            materia.grupos.forEach((g) => {
+                if (g.id !== claseId) {
+                    state.selectedClaseIds.delete(g.id);
+                }
+            });
+        }
+
+        state.selectedClaseIds.add(claseId);
+        renderCatalog();
+    }
+
+    /**
+     * Quita una clase de la preselección actual del alumno.
+     *
+     * @param {number} claseId identificador de la clase a deseleccionar
+     */
+    function deselectGrupo(claseId) {
+        state.selectedClaseIds.delete(claseId);
+        renderCatalog();
+    }
+
+    /**
+     * Recarga el catálogo y las inscripciones activas desde la API sin recargar la página.
+     */
+    async function refreshCatalogAndEnrollments() {
+        const alertContainer = document.getElementById('api-alert-container');
+        const [clases, inscripciones] = await Promise.all([
+            global.NexusApi.get('/api/clases', { alertContainer }),
+            global.NexusApi.get('/api/alumnos/me/inscripciones', { alertContainer })
+        ]);
+
+        state.clases = Array.isArray(clases) ? clases : [];
+        state.materiasAgrupadas = groupClassesByMateria(state.clases);
+        renderEnrolledSummary(inscripciones);
+        renderCatalog();
+    }
+
+    /**
+     * Envía las clases seleccionadas a POST /api/alumnos/me/inscripciones,
+     * manejando conflictos 409 del servidor y actualizando UI, cupos y horario sin recargar.
+     */
+    async function inscribirSeleccionadas() {
+        if (state.isSubmitting || state.selectedClaseIds.size === 0) {
+            return;
+        }
+
+        const conflictReport = detectSelectionConflicts();
+        if (conflictReport.messages.length > 0) {
+            updateConflictBannerAndConfirmBar(conflictReport);
+            return;
+        }
+
+        const alertContainer = document.getElementById('api-alert-container');
+        const claseIDs = Array.from(state.selectedClaseIds);
+
+        state.isSubmitting = true;
+        updateConflictBannerAndConfirmBar(conflictReport);
+
+        try {
+            const inscripcionesActualizadas = await global.NexusApi.post(
+                '/api/alumnos/me/inscripciones',
+                { claseIDs },
+                { alertContainer }
+            );
+            state.selectedClaseIds.clear();
+
+            const clases = await global.NexusApi.get('/api/clases', { alertContainer });
+            state.clases = Array.isArray(clases) ? clases : [];
+            state.materiasAgrupadas = groupClassesByMateria(state.clases);
+            renderEnrolledSummary(inscripcionesActualizadas);
+            renderCatalog();
+
+            global.NexusApi.showAlert(
+                'Inscripción registrada correctamente en tu carga académica.',
+                'success',
+                alertContainer
+            );
+        } catch (err) {
+            if (err && (err.status === 409 || err.status === 422)) {
+                try {
+                    await refreshCatalogAndEnrollments();
+                } catch (_) {
+                    // La alerta principal ya fue mostrada por NexusApi
+                }
+            }
+        } finally {
+            state.isSubmitting = false;
+            updateConflictBannerAndConfirmBar(detectSelectionConflicts());
+        }
+    }
+
+    /**
+     * Solicita confirmación al usuario y da de baja una inscripción real vía
+     * DELETE /api/alumnos/me/inscripciones/{inscripcionId}, actualizando UI sin recargar.
+     *
+     * @param {number} inscripcionId identificador dinámico de la inscripción a dar de baja
+     */
+    async function darDeBajaInscripcion(inscripcionId) {
+        if (!Number.isFinite(inscripcionId) || state.isSubmitting) {
+            return;
+        }
+
+        const inscripcion = state.inscripcionesActivas.find((ins) => ins && ins.id === inscripcionId);
+        const nombreClase = inscripcion && inscripcion.clase ? formatClaseName(inscripcion.clase) : 'esta materia';
+        const confirmar = global.confirm(`¿Deseas dar de baja ${nombreClase} de tu carga académica?`);
+        if (!confirmar) {
+            return;
+        }
+
+        const alertContainer = document.getElementById('api-alert-container');
+        state.isSubmitting = true;
+        updateConflictBannerAndConfirmBar(detectSelectionConflicts());
+
+        try {
+            await global.NexusApi.del(`/api/alumnos/me/inscripciones/${inscripcionId}`, { alertContainer });
+            await refreshCatalogAndEnrollments();
+            global.NexusApi.showAlert(
+                `Se dio de baja ${nombreClase} y se actualizó tu horario.`,
+                'success',
+                alertContainer
+            );
+        } finally {
+            state.isSubmitting = false;
+            updateConflictBannerAndConfirmBar(detectSelectionConflicts());
+        }
+    }
+
+    /**
      * Carga el catálogo desde GET /api/clases junto con el contexto del periodo e inscripciones activas.
      */
     async function loadCatalogData() {
@@ -635,16 +1130,20 @@
                 `;
             }
             updateFilterAndCounterUI(computeCounters([], []));
+            updateConflictBannerAndConfirmBar({ messages: [] });
         }
     }
 
     /**
-     * Conecta los eventos de búsqueda en tiempo real y filtros de disponibilidad.
+     * Conecta los eventos de búsqueda, filtros, selección de grupos, alta y baja.
      */
     function bindControls() {
         const searchInput = document.getElementById('buscador-catalogo');
         const clearBtn = document.getElementById('btn-limpiar-busqueda');
         const filterRadios = document.querySelectorAll('input[name="filtro-disponibilidad"]');
+        const confirmBtn = document.getElementById('btn-confirmar-carga');
+        const catalogContainer = document.getElementById('catalogo-materias');
+        const enrolledContainer = document.getElementById('mis-inscripciones-lista');
 
         if (searchInput) {
             searchInput.addEventListener('input', () => {
@@ -674,6 +1173,52 @@
                 }
             });
         });
+
+        if (catalogContainer) {
+            catalogContainer.addEventListener('change', (event) => {
+                const target = event.target;
+                if (target && target.classList && target.classList.contains('grupo-radio')) {
+                    const claseId = Number(target.value);
+                    if (Number.isFinite(claseId)) {
+                        selectGrupo(claseId);
+                    }
+                }
+            });
+
+            catalogContainer.addEventListener('click', (event) => {
+                const actionBtn = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
+                if (!actionBtn) {
+                    return;
+                }
+                const action = actionBtn.getAttribute('data-action');
+                if (action === 'deselect') {
+                    const claseId = Number(actionBtn.getAttribute('data-clase-id'));
+                    deselectGrupo(claseId);
+                } else if (action === 'drop') {
+                    const inscripcionId = Number(actionBtn.getAttribute('data-inscripcion-id'));
+                    darDeBajaInscripcion(inscripcionId);
+                }
+            });
+        }
+
+        if (enrolledContainer) {
+            enrolledContainer.addEventListener('click', (event) => {
+                const dropBtn = event.target && event.target.closest
+                    ? event.target.closest('[data-action="drop"]')
+                    : null;
+                if (!dropBtn) {
+                    return;
+                }
+                const inscripcionId = Number(dropBtn.getAttribute('data-inscripcion-id'));
+                darDeBajaInscripcion(inscripcionId);
+            });
+        }
+
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', () => {
+                inscribirSeleccionadas();
+            });
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -683,6 +1228,12 @@
 
     global.NexusCarga = Object.freeze({
         groupClassesByMateria,
+        hayEmpalme,
+        detectSelectionConflicts,
+        selectGrupo,
+        deselectGrupo,
+        inscribirSeleccionadas,
+        darDeBajaInscripcion,
         renderCatalog,
         loadCatalogData
     });

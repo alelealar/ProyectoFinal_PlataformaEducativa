@@ -69,6 +69,15 @@
                 <p class="carga-subtitle">Explora las asignaturas ofertadas, revisa su seriación y consulta los cupos en tiempo real.</p>
             </section>
 
+            <!-- BANNER DE ADVERTENCIA INMEDIATA POR EMPALME DE HORARIOS -->
+            <div class="alert-empalme-banner" id="empalme-alert-banner" role="alert" hidden>
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>
+                    <strong>Conflicto de horario detectado:</strong>
+                    <p id="empalme-alert-mensaje"></p>
+                </div>
+            </div>
+
             <!-- TARJETA DE CRÉDITOS INSCRITOS -->
             <section class="card creditos-card">
                 <div class="creditos-header">
@@ -138,6 +147,21 @@
                     <p>Consultando los grupos y cupos disponibles en la API...</p>
                 </div>
             </section>
+
+            <!-- MIS INSCRIPCIONES ACTIVAS Y PREVISUALIZACIÓN DE HORARIO SIN RECARGAR -->
+            <section id="mis-inscripciones-section" class="mis-inscripciones-section" aria-live="polite">
+                <div class="section-header">
+                    <h3>Mis Materias Inscritas</h3>
+                    <span id="mis-inscripciones-count">0 activas</span>
+                </div>
+                <div id="mis-inscripciones-lista" class="mis-inscripciones-lista"></div>
+
+                <div class="section-header" style="margin-top: 20px;">
+                    <h3>Vista Rápida de Horario Activo</h3>
+                    <a href="horario.html" class="link-horario">Abrir horario completo</a>
+                </div>
+                <div class="card schedule-grid-card" id="horario-carga-preview"></div>
+            </section>
         </div>
     </div>
 
@@ -147,10 +171,16 @@
                 <span>
                     <i class="fa-solid fa-circle-dot" aria-hidden="true"></i>
                     <strong id="resumen-inscritas">0 asignaturas inscritas</strong>
+                    <span id="resumen-seleccionadas">• 0 por inscribir</span>
                     <span id="resumen-creditos">• 0 créditos</span>
                 </span>
                 <a href="horario.html" class="link-horario">Ver horario</a>
             </div>
+            <button id="btn-confirmar-carga" class="btn-primary btn-confirm" type="button" disabled>
+                <span>Confirmar Carga Académica</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+            <p class="confirm-note" id="confirm-note">Selecciona al menos un grupo disponible para inscribir.</p>
         </div>
 
         <nav class="bottom-nav">
@@ -179,6 +209,7 @@
     </footer>
 </main>
 <script src="js/theme.js"></script>
+<script src="js/horario.js"></script>
 <script src="js/carga.js"></script>
 </body>
 </html>

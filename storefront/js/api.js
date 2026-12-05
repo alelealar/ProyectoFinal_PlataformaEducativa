@@ -203,11 +203,12 @@
         } = options;
 
         const url = /^https?:\/\//i.test(endpoint) ? endpoint : `${config.API_BASE}${endpoint}`;
+        const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
         const headers = new Headers(customHeaders);
         if (!headers.has('Accept')) {
             headers.set('Accept', 'application/json');
         }
-        if (body !== undefined && !(body instanceof FormData) && !headers.has('Content-Type')) {
+        if (body !== undefined && !isFormData && !headers.has('Content-Type')) {
             headers.set('Content-Type', 'application/json');
         }
 
@@ -223,7 +224,7 @@
             response = await fetch(url, {
                 ...fetchOptions,
                 headers,
-                body: body !== undefined && typeof body === 'object' && !(body instanceof FormData)
+                body: body !== undefined && typeof body === 'object' && !isFormData
                     ? JSON.stringify(body)
                     : body
             });
@@ -269,6 +270,46 @@
         return payload;
     }
 
+    /**
+     * Escapa caracteres HTML especiales para prevenir inyección al renderizar datos de la API.
+     *
+     * @param {string|number|null|undefined} value valor a escapar
+     * @returns {string} cadena segura para insertar en HTML
+     */
+    function escapeHtml(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Convierte una hora en formato HH:mm o HH:mm:ss a minutos desde medianoche.
+     *
+     * @param {string|null|undefined} timeValue cadena de hora
+     * @returns {number|null} total de minutos o null si no es válida
+     */
+    function toMinutes(timeValue) {
+        if (typeof timeValue !== 'string') {
+            return null;
+        }
+        const match = timeValue.trim().match(/^(\d{1,2}):(\d{2})/);
+        if (!match) {
+            return null;
+        }
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours > 23 || minutes > 59) {
+            return null;
+        }
+        return hours * 60 + minutes;
+    }
+
     global.NexusApi = Object.freeze({
         ApiError,
         request,
@@ -278,6 +319,8 @@
         del: (endpoint, options = {}) => request(endpoint, { ...options, method: 'DELETE' }),
         showAlert,
         clearAlert,
-        buildFriendlyMessage
+        buildFriendlyMessage,
+        escapeHtml,
+        toMinutes
     });
 })(window);
