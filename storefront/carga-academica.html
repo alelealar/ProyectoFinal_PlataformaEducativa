@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selección de Carga Académica | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Guardia de ruta privada: redirige inmediatamente a login.html si no hay sesión -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>window.NexusAuth.requireAuth();</script>
+</head>
+<body>
+<main class="mobile-screen">
+    <header class="top-bar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="brand-text">
+                <h2>Portal Nexus</h2>
+                <span class="mobile-only">CARGA</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="inicio.html" class="nav-item-link">Tablero</a>
+            <a href="carga-academica.html" class="nav-item-link active">Carga Académica</a>
+            <a href="horario.html" class="nav-item-link">Horarios</a>
+            <a href="historial.html" class="nav-item-link">Historial</a>
+        </nav>
+
+        <div class="header-actions">
+            <a href="ajustes.html" class="icon-button" aria-label="Ajustes"><i class="fa-solid fa-gear action-icon"></i></a>
+            <button type="button" class="logout-icon-btn" data-action="logout" aria-label="Cerrar sesión">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Salir</span>
+            </button>
+            <div class="user-profile">
+                <div class="avatar">
+                    <img data-user-avatar src="https://ui-avatars.com/api/?name=Alumno+Nexus&background=3182CE&color=fff" alt="Alumno">
+                </div>
+                <div class="avatar-info">
+                    <span class="user-name" data-user-name>Alumno</span>
+                    <span class="user-id" id="header-matricula">Sesión activa</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="screen-content screen-carga">
+        <div class="main-container">
+            <div id="api-alert-container" class="storefront-alert-inline" aria-live="polite"></div>
+
+            <!-- ENCABEZADO DEL PERIODO -->
+            <section class="carga-header">
+                <div class="carga-badge-row">
+                    <span class="period-pill" id="carga-periodo-pill">
+                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                        <span>Consultando periodo...</span>
+                    </span>
+                </div>
+                <h1 id="carga-titulo">Carga Académica</h1>
+                <p class="carga-subtitle">Explora las asignaturas ofertadas, revisa su seriación y consulta los cupos en tiempo real.</p>
+            </section>
+
+            <!-- TARJETA DE CRÉDITOS INSCRITOS -->
+            <section class="card creditos-card">
+                <div class="creditos-header">
+                    <div>
+                        <span class="creditos-label">CRÉDITOS INSCRITOS EN EL PERIODO</span>
+                        <div class="creditos-val">
+                            <strong id="creditos-actuales">0</strong>
+                            <small>/ 36 cr máx</small>
+                        </div>
+                    </div>
+                    <span class="pill-status-success" id="creditos-resumen-pill">
+                        <i class="fa-solid fa-gauge" aria-hidden="true"></i>
+                        <span>0 materias activas</span>
+                    </span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-bar-fill" id="creditos-barra" style="width: 0%;"></div>
+                </div>
+                <div class="creditos-scale">
+                    <span>Mínimo sugerido: 12 cr</span>
+                    <span class="scale-active" id="creditos-estado-texto">Consulta la oferta disponible</span>
+                    <span>Máx: 36 cr</span>
+                </div>
+            </section>
+
+            <!-- BUSCADOR Y FILTROS DE DISPONIBILIDAD -->
+            <section class="search-filter-section" aria-label="Búsqueda y filtros de catálogo">
+                <div class="input-wrapper search-box">
+                    <i class="fa-solid fa-magnifying-glass input-icon input-icon-left" aria-hidden="true"></i>
+                    <input
+                        type="search"
+                        id="buscador-catalogo"
+                        class="form-control"
+                        placeholder="Buscar por materia, clave, docente o NRC (ej. ISW-301)"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="btn-limpiar-busqueda" class="search-clear-btn" aria-label="Limpiar búsqueda" hidden>
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="pills-scroll" role="radiogroup" aria-label="Filtro de disponibilidad">
+                    <input type="radio" id="pill-todas" name="filtro-disponibilidad" value="todas" checked>
+                    <label for="pill-todas" class="filter-pill" data-filter-label="todas">Todas (0)</label>
+
+                    <input type="radio" id="pill-con-cupo" name="filtro-disponibilidad" value="con-cupo">
+                    <label for="pill-con-cupo" class="filter-pill" data-filter-label="con-cupo">Con cupo (0)</label>
+
+                    <input type="radio" id="pill-disponibles" name="filtro-disponibilidad" value="disponibles">
+                    <label for="pill-disponibles" class="filter-pill" data-filter-label="disponibles">Disponibles para mí (0)</label>
+
+                    <input type="radio" id="pill-sin-cupo" name="filtro-disponibilidad" value="sin-cupo">
+                    <label for="pill-sin-cupo" class="filter-pill" data-filter-label="sin-cupo">Sin cupo (0)</label>
+                </div>
+            </section>
+
+            <!-- CONTADOR DINÁMICO DE GRUPOS CON CUPO -->
+            <div class="catalogo-counter-bar" id="contador-grupos-cupo" aria-live="polite">
+                <span>Cargando oferta académica desde el servidor...</span>
+            </div>
+
+            <!-- CONTENEDOR DINÁMICO DEL CATÁLOGO (CERO MATERIAS HARDCODEADAS) -->
+            <section id="catalogo-materias" aria-live="polite">
+                <div class="storefront-state-card">
+                    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                    <h3>Cargando catálogo de clases</h3>
+                    <p>Consultando los grupos y cupos disponibles en la API...</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="floating-action-bar-container">
+        <div class="confirm-bar">
+            <div class="confirm-header">
+                <span>
+                    <i class="fa-solid fa-circle-dot" aria-hidden="true"></i>
+                    <strong id="resumen-inscritas">0 asignaturas inscritas</strong>
+                    <span id="resumen-creditos">• 0 créditos</span>
+                </span>
+                <a href="horario.html" class="link-horario">Ver horario</a>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="inicio.html" class="nav-item">
+                <div class="nav-icon"><i class="fa-solid fa-house"></i></div>
+                <span>Inicio</span>
+            </a>
+            <a href="carga-academica.html" class="nav-item active" aria-current="page">
+                <div class="nav-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                <span>Inscripción</span>
+            </a>
+            <a href="horario.html" class="nav-item">
+                <div class="nav-icon"><i class="fa-regular fa-calendar"></i></div>
+                <span>Horario</span>
+            </a>
+            <a href="historial.html" class="nav-item">
+                <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <span>Historial</span>
+            </a>
+        </nav>
+    </div>
+
+    <footer class="desktop-footer">
+        <p><strong>Portal Nexus</strong> — Sistema Institucional de Matrícula y Gestión Curricular</p>
+        <p>Oferta sincronizada en tiempo real con la API REST.</p>
+    </footer>
+</main>
+<script src="js/theme.js"></script>
+<script src="js/carga.js"></script>
+</body>
+</html>

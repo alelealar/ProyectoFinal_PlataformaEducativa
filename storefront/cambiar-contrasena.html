@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cambiar contraseña | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Guardia de ruta privada: redirige inmediatamente a login.html si no hay sesión -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>window.NexusAuth.requireAuth();</script>
+</head>
+<body>
+<main class="mobile-screen">
+    <header class="top-bar-V2">
+        <div class="brand">
+            <a href="ajustes.html" class="btn-regresar" aria-label="Volver a ajustes">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div class="brand-icon">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="brand-text">
+                <span>Universidad Nexus</span>
+                <h2>Cambiar Contraseña</h2>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="logout-icon-btn" data-action="logout" aria-label="Cerrar sesión">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Salir</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="screen-content">
+        <div id="api-alert-container" class="storefront-alert-inline" aria-live="polite"></div>
+
+        <section class="storefront-state-card">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+            <h3>Actualización de Contraseña</h3>
+            <p>Desde ajustes puedes regresar al portal o cerrar tu sesión actual.</p>
+            <a href="ajustes.html" class="btn-primary" style="max-width: 240px;">Volver a Ajustes</a>
+        </section>
+    </div>
+</main>
+<script src="js/theme.js"></script>
+</body>
+</html>

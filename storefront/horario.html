@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horario semanal | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Guardia de ruta privada: redirige inmediatamente a login.html si no hay sesión -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>window.NexusAuth.requireAuth();</script>
+</head>
+<body>
+<div class="mobile-screen mobile-screen--fluid">
+    <div class="screen-content">
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="brand-text">
+                    <h2>Portal Nexus</h2>
+                    <span class="mobile-only">HORARIO</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="inicio.html" class="nav-item-link">Tablero</a>
+                <a href="carga-academica.html" class="nav-item-link">Carga Académica</a>
+                <a href="horario.html" class="nav-item-link active">Horarios</a>
+                <a href="historial.html" class="nav-item-link">Historial</a>
+            </nav>
+
+            <div class="header-actions">
+                <a href="ajustes.html" class="icon-button" aria-label="Ajustes"><i class="fa-solid fa-gear"></i></a>
+                <button type="button" class="logout-icon-btn" data-action="logout" aria-label="Cerrar sesión">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                    <span>Salir</span>
+                </button>
+                <div class="avatar">
+                    <img data-user-avatar src="https://ui-avatars.com/api/?name=Alumno+Nexus&background=3182CE&color=fff" alt="Alumno">
+                </div>
+            </div>
+        </header>
+
+        <main class="main-container">
+            <div id="api-alert-container" class="storefront-alert-inline" aria-live="polite"></div>
+
+            <header class="greeting-section">
+                <p class="eyebrow"><i class="fa-regular fa-calendar" aria-hidden="true"></i>Ciclo académico actual</p>
+                <h1 class="page-title">Mi Horario Semanal</h1>
+                <p class="user-id" id="horario-resumen">Consulta tus clases inscritas en el periodo activo.</p>
+            </header>
+
+            <section id="horario-contenido" class="storefront-state-card">
+                <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                <h3>Vista de Horario</h3>
+                <p>Selecciona tus grupos en Carga Académica para visualizar tu horario semanal.</p>
+                <a href="carga-academica.html" class="btn-primary" style="max-width: 260px;">Ir a Carga Académica</a>
+            </section>
+        </main>
+    </div>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="inicio.html">
+            <span class="nav-icon"><i class="fa-solid fa-house"></i></span><span>Inicio</span>
+        </a>
+        <a class="nav-item" href="carga-academica.html">
+            <span class="nav-icon"><i class="fa-solid fa-graduation-cap"></i></span><span>Inscripción</span>
+        </a>
+        <a class="nav-item is-active" href="horario.html" aria-current="page">
+            <span class="nav-icon"><i class="fa-regular fa-calendar"></i></span><span>Horario</span>
+        </a>
+        <a class="nav-item" href="historial.html">
+            <span class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span>Historial</span>
+        </a>
+    </nav>
+</div>
+<script src="js/theme.js"></script>
+</body>
+</html>

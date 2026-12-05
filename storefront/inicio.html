@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio | Portal Nexus</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Guardia de ruta privada: redirige inmediatamente a login.html si no hay sesión -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>window.NexusAuth.requireAuth();</script>
+</head>
+<body>
+<main class="mobile-screen">
+    <div class="screen-content">
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>Portal Nexus</h2>
+                    <span>Inicio</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="inicio.html" class="nav-item-link active">Tablero</a>
+                <a href="carga-academica.html" class="nav-item-link">Carga Académica</a>
+                <a href="horario.html" class="nav-item-link">Horarios</a>
+                <a href="historial.html" class="nav-item-link">Historial</a>
+            </nav>
+
+            <div class="header-actions">
+                <a href="ajustes.html" class="icon-button" aria-label="Ajustes"><i class="fa-solid fa-gear action-icon"></i></a>
+                <button type="button" class="logout-icon-btn" data-action="logout" aria-label="Cerrar sesión">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                    <span>Salir</span>
+                </button>
+                <div class="user-profile">
+                    <div class="avatar">
+                        <img data-user-avatar src="https://ui-avatars.com/api/?name=Alumno+Nexus&background=3182CE&color=fff" alt="Alumno">
+                    </div>
+                    <div class="avatar-info">
+                        <span class="user-name" data-user-name>Alumno</span>
+                        <span class="user-id" data-user-matricula>Sesión activa</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="api-alert-container" class="storefront-alert-inline" aria-live="polite"></div>
+
+        <section class="greeting-section">
+            <div class="greeting-header">
+                <h1>Hola, <span data-user-name>Alumno</span></h1>
+                <span class="period-pill" id="inicio-periodo-pill">Periodo Activo</span>
+            </div>
+            <p class="user-id" id="inicio-perfil-subtitulo">Portal de Carga Académica y Servicios Escolares</p>
+        </section>
+
+        <div class="section-header">
+            <h3>Gestión Académica</h3>
+            <span>Accesos Rápidos</span>
+        </div>
+
+        <div class="academic-grid">
+            <a href="carga-academica.html" class="grid-card">
+                <div class="grid-card-header">
+                    <div class="grid-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <span class="grid-pill active">Turno Activo</span>
+                </div>
+                <h4>Realizar Carga</h4>
+                <p>Consultar oferta y grupos</p>
+                <div class="grid-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            </a>
+
+            <a href="horario.html" class="grid-card">
+                <div class="grid-card-header">
+                    <div class="grid-icon" style="color:var(--text-muted); background:var(--bg-tertiary);"><i class="fa-regular fa-calendar"></i></div>
+                    <span class="grid-pill">Lun - Vie</span>
+                </div>
+                <h4>Horario Semanal</h4>
+                <p>Clases inscritas</p>
+                <div class="grid-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            </a>
+
+            <a href="historial.html" class="grid-card">
+                <div class="grid-card-header">
+                    <div class="grid-icon" style="color:var(--text-muted); background:var(--bg-tertiary);"><i class="fa-solid fa-folder-open"></i></div>
+                </div>
+                <h4>Historial &amp; Kardex</h4>
+                <p>Ciclos anteriores</p>
+                <div class="grid-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            </a>
+
+            <a href="ajustes.html" class="grid-card">
+                <div class="grid-card-header">
+                    <div class="grid-icon" style="color:var(--text-muted); background:var(--bg-tertiary);"><i class="fa-solid fa-gear"></i></div>
+                </div>
+                <h4>Ajustes y Cuenta</h4>
+                <p>Tema y cerrar sesión</p>
+                <div class="grid-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            </a>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="inicio.html" class="nav-item active" aria-current="page">
+            <div class="nav-icon"><i class="fa-solid fa-house"></i></div>
+            <span>Inicio</span>
+        </a>
+        <a href="carga-academica.html" class="nav-item">
+            <div class="nav-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <span>Inscripción</span>
+        </a>
+        <a href="horario.html" class="nav-item">
+            <div class="nav-icon"><i class="fa-regular fa-calendar"></i></div>
+            <span>Horario</span>
+        </a>
+        <a href="historial.html" class="nav-item">
+            <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <span>Historial</span>
+        </a>
+    </nav>
+</main>
+<script src="js/theme.js"></script>
+</body>
+</html>

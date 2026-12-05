@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajustes y configuración | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Guardia de ruta privada: redirige inmediatamente a login.html si no hay sesión -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>window.NexusAuth.requireAuth();</script>
+</head>
+<body>
+<main class="mobile-screen">
+    <header class="top-bar-V2">
+        <div class="brand">
+            <a href="inicio.html" class="btn-regresar" aria-label="Regresar al inicio">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div class="brand-icon">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="brand-text">
+                <span>Universidad Nexus</span>
+                <h2>Ajustes y Configuración</h2>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="avatar">
+                <img data-user-avatar src="https://ui-avatars.com/api/?name=Alumno+Nexus&background=3182CE&color=fff" alt="Alumno">
+            </div>
+        </div>
+    </header>
+
+    <div class="screen-content screen-content-ajustes">
+        <div id="api-alert-container" class="storefront-alert-inline" aria-live="polite"></div>
+
+        <div class="ajustes-grid-container">
+            <aside class="user-profile-card-desktop">
+                <div id="user-info">
+                    <div class="user-profile-avatar">
+                        <img data-user-avatar src="https://ui-avatars.com/api/?name=Alumno+Nexus&background=3182CE&color=fff" alt="Alumno">
+                    </div>
+                    <div id="user-information-container">
+                        <div id="user-name">
+                            <b data-user-name>Alumno</b>
+                            <b class="user-badge"><i class="fa-solid fa-circle-check"></i> Sesión verificada</b>
+                        </div>
+                        <span id="user-id">Portal Estudiantil</span>
+                    </div>
+                </div>
+
+                <button id="logout" data-action="logout" type="button">
+                    <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </aside>
+
+            <div class="ajustes-sections-wrapper">
+                <section class="configurations config-section-card appearance">
+                    <header class="config-description">
+                        <h3><i class="fa-solid fa-palette"></i> Apariencia</h3>
+                        <span>INTERFAZ</span>
+                    </header>
+                    <div class="config-options config-options-row">
+                        <article>
+                            <i class="config-icons fa-solid fa-moon"></i>
+                            <div class="option-info">
+                                <h4>Modo Oscuro</h4>
+                                <p>Alternar entre tema visual claro institucional y modo nocturno</p>
+                            </div>
+                            <label class="switch-toggle" for="dark-mode-toggle">
+                                <input type="checkbox" id="dark-mode-toggle">
+                                <span class="slider">
+                                    <i class="fa-solid fa-sun icon-off"></i>
+                                    <i class="fa-solid fa-moon icon-on"></i>
+                                </span>
+                            </label>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="configurations config-section-card account">
+                    <header class="config-description">
+                        <h3><i class="fa-solid fa-user-gear"></i> Cuenta</h3>
+                        <span>SEGURIDAD</span>
+                    </header>
+                    <div class="config-options config-options-row">
+                        <article>
+                            <i class="config-icons fa-solid fa-lock"></i>
+                            <div class="option-info">
+                                <h4>Cambiar Contraseña</h4>
+                                <p>Actualizar credenciales de acceso institucional</p>
+                            </div>
+                            <a href="cambiar-contrasena.html" class="action-link" aria-label="Ir a cambiar contraseña">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </a>
+                        </article>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+<script src="js/theme.js"></script>
+</body>
+</html>
