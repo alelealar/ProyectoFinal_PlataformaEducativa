@@ -33,7 +33,7 @@
             <h1>Hola, <span th:text="${nombreUsuario}">Administrador</span></h1>
             <p>Resumen operativo del periodo <strong th:text="${periodo}">Sin periodo activo</strong>.</p>
         </div>
-        <a class="workspace-secondary-button" th:href="@{/logout}"><i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar sesión</a>
+        <form method="post" th:action="@{/logout}" style="margin:0;"><button class="workspace-secondary-button" type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i> Cerrar sesión</button></form>
     </section>
 
     <section class="dashboard-stats" aria-label="Estadísticas del sistema">
