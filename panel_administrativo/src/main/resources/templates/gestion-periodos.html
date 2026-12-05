@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de periodos | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/styles/style.css}">
+</head>
+<body class="admin-workspace-page registration-page">
+<header class="workspace-header">
+    <a class="workspace-brand" th:href="@{/panel-administrador}">
+        <span class="workspace-brand-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+        <span><strong>UNIVERSIDAD NEXUS</strong><small>ADMINISTRACIÓN ESCOLAR</small></span>
+    </a>
+    <nav class="workspace-nav" aria-label="Navegación administrativa">
+        <a th:href="@{/panel-administrador}"><i class="fa-solid fa-chart-line"></i> Panel</a>
+        <a th:href="@{/gestion-materias}"><i class="fa-solid fa-book"></i> Materias</a>
+        <a th:href="@{/registro-usuarios}"><i class="fa-solid fa-users"></i> Usuarios</a>
+        <a th:href="@{/avisos}"><i class="fa-solid fa-bullhorn"></i> Avisos</a>
+        <a class="active" th:href="@{/admin/periodos}"><i class="fa-solid fa-calendar-days"></i> Periodos</a>
+    </nav>
+    <div class="workspace-user"><span class="workspace-avatar">AD</span><strong th:text="${nombreUsuario}">Administrador</strong></div>
+</header>
+
+<main class="workspace-main">
+    <section class="workspace-heading">
+        <div>
+            <p class="workspace-eyebrow"><i class="fa-solid fa-calendar-days"></i> CALENDARIO ESCOLAR</p>
+            <h1>Periodos escolares</h1>
+            <p>Solo puede haber un periodo activo. Al activar uno, los demás dejan de estar activos.</p>
+        </div>
+        <a class="workspace-text-link" th:href="@{/periodos-escolares}"><i class="fa-solid fa-arrow-left"></i> Volver al calendario</a>
+    </section>
+
+    <div th:if="${mensajeError}" class="workspace-alert error" role="alert" th:text="${mensajeError}"></div>
+    <div th:if="${mensajeExito}" class="workspace-alert success" role="status" th:text="${mensajeExito}"></div>
+
+    <div class="periodos-gestion-layout">
+        <section class="workspace-card">
+            <div class="workspace-card-heading"><div><span class="heading-icon blue"><i class="fa-solid fa-list"></i></span>
+                <div><h2>Periodos registrados</h2><p>Un periodo con grupos o pagos no se puede eliminar.</p></div></div></div>
+            <div class="csv-results-table-wrap">
+                <table class="csv-results-table">
+                    <thead><tr><th>Nombre</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(periodos)}"><td colspan="5">No hay periodos registrados.</td></tr>
+                    <tr th:each="periodo : ${periodos}">
+                        <td th:text="${periodo.nombrePeriodo}">Periodo</td>
+                        <td th:text="${periodo.fechaInicio}">2026-01-15</td>
+                        <td th:text="${periodo.fechaFin}">2026-05-28</td>
+                        <td>
+                            <span th:if="${periodo.activo}" class="badge-status info"><i class="fa-solid fa-circle-check"></i> Activo</span>
+                            <span th:unless="${periodo.activo}" class="badge-status">Inactivo</span>
+                        </td>
+                        <td>
+                            <a class="workspace-text-link" th:href="@{/admin/periodos/{id}/editar(id=${periodo.id})}"><i class="fa-solid fa-pen"></i> Editar</a>
+                            <span th:if="${periodo.motivoBloqueoBorrado != null}" class="badge-status" th:title="${periodo.motivoBloqueoBorrado}"><i class="fa-solid fa-lock"></i> No eliminable</span>
+                            <form th:unless="${periodo.motivoBloqueoBorrado != null}" method="post"
+                                  th:action="@{/admin/periodos/{id}/eliminar(id=${periodo.id})}"
+                                  onsubmit="return confirm('¿Eliminar este periodo? Esta acción no se puede deshacer.');">
+                                <button class="btn-action danger" type="submit"><i class="fa-solid fa-trash"></i> Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="workspace-card">
+            <div class="workspace-card-heading"><div><span class="heading-icon green"><i class="fa-solid fa-calendar-plus"></i></span>
+                <div><h2 th:text="${periodoId == null ? 'Nuevo periodo' : 'Editar periodo'}">Nuevo periodo</h2>
+                    <p>Las fechas de inscripción deben caer dentro de la vigencia del periodo.</p></div></div></div>
+            <form method="post" class="workspace-form" th:object="${periodoForm}"
+                  th:action="${periodoId == null ? '/admin/periodos' : '/admin/periodos/' + periodoId}">
+                <label class="workspace-field">Nombre del periodo
+                    <input type="text" th:field="*{nombrePeriodo}" maxlength="120" required placeholder="Ej. Enero - Mayo 2027">
+                </label>
+                <div class="registration-fields-grid">
+                    <label class="workspace-field">Inicio del periodo
+                        <input type="date" th:field="*{fechaInicio}" required>
+                    </label>
+                    <label class="workspace-field">Fin del periodo
+                        <input type="date" th:field="*{fechaFin}" required>
+                    </label>
+                    <label class="workspace-field">Inicio de inscripciones
+                        <input type="date" th:field="*{fechaInicioInscripcion}" required>
+                    </label>
+                    <label class="workspace-field">Cierre de inscripciones
+                        <input type="date" th:field="*{fechaFinInscripcion}" required>
+                    </label>
+                </div>
+                <label class="workspace-field workspace-checkbox">
+                    <input type="checkbox" th:field="*{activo}">
+                    <span>Marcar como periodo activo (desactiva el periodo activo actual)</span>
+                </label>
+                <div class="registration-submit-row">
+                    <span><i class="fa-solid fa-circle-info"></i> Puedes dejar el sistema sin periodo activo desmarcando la casilla.</span>
+                    <button class="workspace-primary-button" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar periodo</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

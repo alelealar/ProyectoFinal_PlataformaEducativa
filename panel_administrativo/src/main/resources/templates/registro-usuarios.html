@@ -36,6 +36,7 @@
     </section>
 
     <div th:if="${mensajeError}" class="workspace-alert error" role="alert" th:text="${mensajeError}"></div>
+    <div th:if="${mensajeExito}" class="workspace-alert success" role="status" th:text="${mensajeExito}"></div>
     <section class="workspace-alert success result-password" th:if="${usuarioCreado}" role="status">
         <div><i class="fa-solid fa-circle-check"></i> <strong>Cuenta creada: </strong>
             <span th:text="|${usuarioCreado.nombre} • ${usuarioCreado.correo}|">Usuario</span></div>
@@ -149,6 +150,34 @@
                     <td th:text="${resultado.exitosa ? 'Creada' : 'Error'}">Estado</td>
                     <td th:text="${resultado.exitosa ? resultado.usuario.correo : resultado.mensaje}">Detalle</td>
                     <td><code th:if="${resultado.usuario != null}" th:text="${resultado.usuario.contrasenaTemporal}">Temporal</code><span th:if="${resultado.usuario == null}">—</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="workspace-card accounts-list-card">
+        <div class="workspace-card-heading"><div><span class="heading-icon blue"><i class="fa-solid fa-address-book"></i></span>
+            <div><h2>Cuentas registradas</h2><p>Puedes editar nombre, correo, teléfono y carrera. El rol y el identificador institucional no se modifican. Una cuenta con dependencias no se puede eliminar.</p></div></div></div>
+        <div class="csv-results-table-wrap">
+            <table class="csv-results-table">
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Identificador</th><th>Carrera</th><th>Acciones</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(cuentas)}"><td colspan="6">No hay cuentas registradas.</td></tr>
+                <tr th:each="cuenta : ${cuentas}">
+                    <td th:text="${cuenta.nombreCompleto}">Nombre</td>
+                    <td th:text="${cuenta.correo}">correo</td>
+                    <td th:text="${cuenta.rolEtiqueta}">Rol</td>
+                    <td th:text="${cuenta.identificador ?: '—'}">—</td>
+                    <td th:text="${cuenta.carreraNombre ?: '—'}">—</td>
+                    <td>
+                        <a class="workspace-text-link" th:href="@{/admin/usuarios/{id}/editar(id=${cuenta.id})}"><i class="fa-solid fa-pen"></i> Editar</a>
+                        <span th:if="${cuenta.motivoBloqueoBorrado != null}" class="badge-status" th:title="${cuenta.motivoBloqueoBorrado}"><i class="fa-solid fa-lock"></i> No eliminable</span>
+                        <form th:unless="${cuenta.motivoBloqueoBorrado != null}" method="post"
+                              th:action="@{/admin/usuarios/{id}/eliminar(id=${cuenta.id})}"
+                              onsubmit="return confirm('¿Eliminar esta cuenta? Esta acción no se puede deshacer.');">
+                            <button class="btn-action danger" type="submit"><i class="fa-solid fa-trash"></i> Eliminar</button>
+                        </form>
+                    </td>
                 </tr>
                 </tbody>
             </table>

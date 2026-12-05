@@ -135,7 +135,7 @@ public class RegistroUsuarioService {
         return new String[]{nombres, partes[partes.length - 2], partes[partes.length - 1]};
     }
 
-    private String normalizarCorreo(String entrada) {
+    public String normalizarCorreo(String entrada) {
         if (entrada == null || entrada.isBlank()) {
             throw new BusinessRuleException("El alias de correo es obligatorio.");
         }

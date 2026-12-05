@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar cuenta | Portal Nexus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/styles/style.css}">
+</head>
+<body class="admin-workspace-page registration-page">
+<header class="workspace-header">
+    <a class="workspace-brand" th:href="@{/panel-administrador}">
+        <span class="workspace-brand-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+        <span><strong>UNIVERSIDAD NEXUS</strong><small>ADMINISTRACIÓN ESCOLAR</small></span>
+    </a>
+    <nav class="workspace-nav" aria-label="Navegación administrativa">
+        <a th:href="@{/panel-administrador}"><i class="fa-solid fa-chart-line"></i> Panel</a>
+        <a th:href="@{/gestion-materias}"><i class="fa-solid fa-book"></i> Materias</a>
+        <a class="active" th:href="@{/registro-usuarios}"><i class="fa-solid fa-users"></i> Usuarios</a>
+        <a th:href="@{/avisos}"><i class="fa-solid fa-bullhorn"></i> Avisos</a>
+    </nav>
+    <div class="workspace-user"><span class="workspace-avatar">AD</span><strong th:text="${nombreUsuario}">Administrador</strong></div>
+</header>
+
+<main class="workspace-main">
+    <section class="workspace-heading">
+        <div>
+            <p class="workspace-eyebrow"><i class="fa-solid fa-user-pen"></i> CUENTAS Y ACCESOS</p>
+            <h1>Editar cuenta</h1>
+            <p th:text="${cuenta.nombreCompleto}">Nombre del usuario</p>
+        </div>
+        <a class="workspace-text-link" th:href="@{/registro-usuarios}"><i class="fa-solid fa-arrow-left"></i> Volver al registro</a>
+    </section>
+
+    <div th:if="${mensajeError}" class="workspace-alert error" role="alert" th:text="${mensajeError}"></div>
+
+    <section class="workspace-card registration-card">
+        <form method="post" th:action="@{/admin/usuarios/{id}(id=${cuenta.id})}" th:object="${cuentaForm}" class="workspace-form">
+            <div class="registration-fields-grid">
+                <label class="workspace-field">Nombre
+                    <input type="text" th:field="*{nombre}" maxlength="80" required>
+                </label>
+                <label class="workspace-field">Apellido paterno
+                    <input type="text" th:field="*{apellidoPaterno}" maxlength="80" required>
+                </label>
+                <label class="workspace-field">Apellido materno
+                    <input type="text" th:field="*{apellidoMaterno}" maxlength="80">
+                </label>
+                <div class="workspace-field">
+                    <label for="edit-alias">Correo institucional</label>
+                    <div class="email-domain-field">
+                        <input id="edit-alias" type="text" th:field="*{aliasCorreo}" maxlength="100" required>
+                        <span>@nexus.edu</span>
+                    </div>
+                    <small>Puedes escribir el alias o el correo completo con dominio @nexus.edu.</small>
+                </div>
+                <label class="workspace-field">Teléfono
+                    <input type="text" th:field="*{telefono}" maxlength="10" placeholder="10 dígitos">
+                </label>
+                <label class="workspace-field" th:if="${cuenta.rol.name() == 'ALUMNO'}">Carrera del alumno
+                    <select th:field="*{carreraId}" required>
+                        <option value="">Selecciona una carrera</option>
+                        <option th:each="carrera : ${carreras}" th:value="${carrera.id}" th:text="${carrera.nombre}">Carrera</option>
+                    </select>
+                </label>
+                <label class="workspace-field">Rol (no editable)
+                    <input type="text" th:value="${cuenta.rolEtiqueta}" disabled>
+                </label>
+                <label class="workspace-field" th:if="${cuenta.identificador != null}">Identificador institucional (no editable)
+                    <input type="text" th:value="${cuenta.identificador}" disabled>
+                </label>
+            </div>
+            <div class="registration-submit-row">
+                <span><i class="fa-solid fa-circle-info"></i> El rol y el identificador institucional no se modifican desde esta pantalla.</span>
+                <button class="workspace-primary-button" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar cambios</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

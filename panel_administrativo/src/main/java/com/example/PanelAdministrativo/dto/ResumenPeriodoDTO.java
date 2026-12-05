@@ -13,6 +13,10 @@ public class ResumenPeriodoDTO {
     private int porcentajeAforo;
     private long docentesAsignados;
     private long periodosArchivados;
+    private long clasesActivas;
+    private String estadoPeriodo = "Sin periodo activo";
+    private String estadoInscripcion = "SIN_PERIODO";
+    private String textoEstadoInscripcion = "• Sin periodo activo";
 
     public long getMatriculados() {
         return matriculados;
@@ -68,5 +72,37 @@ public class ResumenPeriodoDTO {
 
     public void setPeriodosArchivados(long periodosArchivados) {
         this.periodosArchivados = periodosArchivados;
+    }
+
+    public long getClasesActivas() {
+        return clasesActivas;
+    }
+
+    public void setClasesActivas(long clasesActivas) {
+        this.clasesActivas = clasesActivas;
+    }
+
+    public String getEstadoPeriodo() {
+        return estadoPeriodo;
+    }
+
+    public void setEstadoPeriodo(String estadoPeriodo) {
+        this.estadoPeriodo = estadoPeriodo;
+    }
+
+    public String getEstadoInscripcion() {
+        return estadoInscripcion;
+    }
+
+    public void setEstadoInscripcion(String estadoInscripcion) {
+        this.estadoInscripcion = estadoInscripcion;
+    }
+
+    public String getTextoEstadoInscripcion() {
+        return textoEstadoInscripcion;
+    }
+
+    public void setTextoEstadoInscripcion(String textoEstadoInscripcion) {
+        this.textoEstadoInscripcion = textoEstadoInscripcion;
     }
 }

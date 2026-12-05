@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PagoRepository extends JpaRepository<Pago, Long> {
+
+    long countByPeriodoEscolar_Id(Long periodoId);
 }

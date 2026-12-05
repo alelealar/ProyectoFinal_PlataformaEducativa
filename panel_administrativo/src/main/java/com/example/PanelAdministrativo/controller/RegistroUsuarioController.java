@@ -7,6 +7,7 @@ import com.example.PanelAdministrativo.exception.BusinessRuleException;
 import com.example.PanelAdministrativo.model.Carrera;
 import com.example.PanelAdministrativo.model.Rol;
 import com.example.PanelAdministrativo.repository.CarreraRepository;
+import com.example.PanelAdministrativo.service.GestionUsuarioService;
 import com.example.PanelAdministrativo.service.RegistroUsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -32,11 +33,14 @@ public class RegistroUsuarioController {
     private static final int MAXIMO_FILAS_CSV = 500;
     private final RegistroUsuarioService registroUsuarioService;
     private final CarreraRepository carreraRepository;
+    private final GestionUsuarioService gestionUsuarioService;
 
     public RegistroUsuarioController(RegistroUsuarioService registroUsuarioService,
-                                     CarreraRepository carreraRepository) {
+                                     CarreraRepository carreraRepository,
+                                     GestionUsuarioService gestionUsuarioService) {
         this.registroUsuarioService = registroUsuarioService;
         this.carreraRepository = carreraRepository;
+        this.gestionUsuarioService = gestionUsuarioService;
     }
 
     @GetMapping("/registro-usuarios")
@@ -45,6 +49,7 @@ public class RegistroUsuarioController {
         Object nombre = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USUARIO_NOMBRE);
         model.addAttribute("nombreUsuario", nombre == null ? "Administrador" : nombre);
         model.addAttribute("carreras", carreraRepository.findAll());
+        model.addAttribute("cuentas", gestionUsuarioService.listarCuentas(sesionUsuarioId(request)));
         model.addAttribute("totalUsuarios", registroUsuarioService.contarUsuarios());
         model.addAttribute("totalAlumnos", registroUsuarioService.contarPorRol(Rol.ALUMNO));
         model.addAttribute("totalDocentes", registroUsuarioService.contarPorRol(Rol.MAESTRO));
@@ -88,6 +93,12 @@ public class RegistroUsuarioController {
             redirectAttributes.addFlashAttribute("mensajeError", "No fue posible leer el archivo CSV.");
         }
         return "redirect:/registro-usuarios";
+    }
+
+    private Long sesionUsuarioId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object id = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USUARIO_ID);
+        return id instanceof Long valor ? valor : null;
     }
 
     private void importarFilas(String contenido, RedirectAttributes redirectAttributes) {

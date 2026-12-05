@@ -12,6 +12,9 @@ import java.util.Optional;
 public interface AlumnoRepository extends JpaRepository<Alumno, Long> {
     boolean existsByMatriculaIgnoreCase(String matricula);
 
+    @Query("SELECT COUNT(p) FROM Pago p WHERE p.alumno.id = :alumnoId")
+    long contarPagos(@Param("alumnoId") Long alumnoId);
+
     Optional<Alumno> findByMatricula(String matricula);
 
     @Query("SELECT COUNT(DISTINCT i.alumno) FROM Inscripcion i " +

@@ -14,4 +14,8 @@ public interface PeriodoEscolarRepository extends JpaRepository<PeriodoEscolar, 
     long countByActivoTrue();
 
     long countByActivoFalse();
+
+    boolean existsByNombrePeriodoIgnoreCase(String nombrePeriodo);
+
+    boolean existsByNombrePeriodoIgnoreCaseAndIdNot(String nombrePeriodo, Long id);
 }

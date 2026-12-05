@@ -61,4 +61,9 @@ public interface InscripcionRepository extends JpaRepository<Inscripcion, Long> 
      * @return número de inscripciones registradas en la clase
      */
     long countByClase_Id(Long claseId);
+
+    /**
+     * Cuenta las inscripciones de un alumno, incluidas las dadas de baja, para bloquear su eliminación.
+     */
+    long countByAlumno_Id(Long alumnoId);
 }

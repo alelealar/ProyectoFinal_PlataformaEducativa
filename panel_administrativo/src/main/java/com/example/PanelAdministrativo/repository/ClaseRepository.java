@@ -25,6 +25,10 @@ public interface ClaseRepository extends JpaRepository<Clase, Long> {
 
     long countByMateria_Id(Long materiaId);
 
+    long countByMaestro_Id(Long maestroId);
+
+    long countByPeriodoEscolar_Id(Long periodoId);
+
     /**
      * Consulta una clase por su identificador adquiriendo un bloqueo pesimista de escritura
      * ({@code PESSIMISTIC_WRITE}) para serializar inscripciones concurrentes al último cupo disponible.
