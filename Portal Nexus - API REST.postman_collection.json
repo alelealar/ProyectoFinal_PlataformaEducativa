@@ -4,46 +4,60 @@
     "name": "Portal Nexus - API REST",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "57777117",
-    "_collection_link": "https://go.postman.co/collection/57777117-14717c4b-78ad-439b-862a-444713924cb9?source=collection_link"
+    "description": "Pruebas locales con datos del DataInitializer. Requiere periodo activo y catalogo inicial. No ejecutar sobre datos reales. La prueba de contrasena es negativa para conservar las credenciales del seeder. El error 403 comprueba CORS."
   },
   "item": [
     {
-      "name": "01 - Autenticación",
+      "name": "01 - Autenticacion",
       "item": [
         {
-          "name": "Iniciar sesión (Alumno)",
+          "name": "Iniciar sesion (Alumno)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"token\", \"claseId\", \"inscripcionId\", \"claseBloqueadaId\"].forEach(k => pm.collectionVariables.unset(k));",
+                  "pm.collectionVariables.set(\"clasesInscritas\", \"[]\");"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) {\r\n    const data = pm.response.json();\r\n    pm.environment.set(\"jwt_token\", data.token);\r\n}"
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Token recibido\", () => pm.expect(data.token).to.be.a(\"string\").and.not.empty);",
+                  "  pm.collectionVariables.set(\"token\", data.token);",
+                  "}"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/sesiones",
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"matricula\": \"0021000099\",\r\n  \"contraseña\": \"123456\"\r\n}",
+              "raw": "{\"matricula\":\"{{matricula}}\",\"contrasena\":\"{{contrasena}}\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/sesiones",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "sesiones"
-              ]
             }
           },
           "response": []
@@ -51,61 +65,58 @@
       ]
     },
     {
-      "name": "02 - Alumno y Seguridad",
+      "name": "02 - Alumno y seguridad",
       "item": [
         {
-          "name": "Obtener perfil del alumno",
+          "name": "Obtener perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/alumnos/me",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "alumnos",
-                "me"
-              ]
-            }
+            "url": "{{base_url}}/api/alumnos/me"
           },
           "response": []
         },
         {
-          "name": "Cambiar contraseña",
+          "name": "Cambiar contrasena - actual incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/alumnos/me/contrasena",
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"contraseñaActual\": \"123456\",\r\n  \"contraseñaNueva\": \"12345678\"\r\n}",
+              "raw": "{\"contrasenaActual\":\"incorrecta-de-prueba\",\"contrasenaNueva\":\"Prueba1234\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/alumnos/me/contrasena",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "alumnos",
-                "me",
-                "contrasena"
-              ]
             }
           },
           "response": []
@@ -113,122 +124,139 @@
       ]
     },
     {
-      "name": "03 - Carga Académica e Historial",
+      "name": "03 - Carga academica e historial",
       "item": [
         {
-          "name": "Consultar catálogo de clases",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/clases",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "clases"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Consultar inscripciones activas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"clasesInscritas\", JSON.stringify(pm.response.json().map(i => i.clase)));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/alumnos/me/inscripciones",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "alumnos",
-                "me",
-                "inscripciones"
-              ]
-            }
+            "url": "{{base_url}}/api/alumnos/me/inscripciones"
           },
           "response": []
         },
         {
-          "name": "Inscribir clases",
+          "name": "Consultar catalogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const clases = pm.response.json();",
+                  "  const activas = JSON.parse(pm.collectionVariables.get(\"clasesInscritas\") || \"[]\");",
+                  "  const empalma = (a,b) => (a.horarios || []).some(h => (b.horarios || []).some(j => h.dia === j.dia && h.horaEntrada < j.horaSalida && j.horaEntrada < h.horaSalida));",
+                  "  const disponible = clases.find(c => c.cupoDisponible > 0 && [\"CUMPLIDA\", \"SIN_PRERREQUISITOS\"].includes(c.estadoSeriacion) && !activas.some(a => a.id === c.id || empalma(a,c)));",
+                  "  const bloqueada = clases.find(c => c.estadoSeriacion === \"BLOQUEADA\" && !activas.some(a => a.id === c.id));",
+                  "  pm.test(\"Hay clase disponible\", () => pm.expect(disponible).to.exist);",
+                  "  pm.test(\"Hay clase con seriacion bloqueada\", () => pm.expect(bloqueada).to.exist);",
+                  "  if (disponible) pm.collectionVariables.set(\"claseId\", String(disponible.id));",
+                  "  if (bloqueada) pm.collectionVariables.set(\"claseBloqueadaId\", String(bloqueada.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/clases"
+          },
+          "response": []
+        },
+        {
+          "name": "Inscribir clase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const id = Number(pm.collectionVariables.get(\"claseId\"));",
+                  "  const inscripcion = pm.response.json().find(i => i.clase.id === id);",
+                  "  pm.test(\"Inscripcion creada\", () => pm.expect(inscripcion).to.exist);",
+                  "  if (inscripcion) pm.collectionVariables.set(\"inscripcionId\", String(inscripcion.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/alumnos/me/inscripciones",
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"claseIDs\": [2]\r\n}",
+              "raw": "{\"claseIDs\":[{{claseId}}]}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/alumnos/me/inscripciones",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "alumnos",
-                "me",
-                "inscripciones"
-              ]
             }
           },
           "response": []
         },
         {
           "name": "Dar de baja inscripcion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/alumnos/me/inscripciones/24",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "alumnos",
-                "me",
-                "inscripciones",
-                "24"
-              ]
-            }
+            "url": "{{base_url}}/api/alumnos/me/inscripciones/{{inscripcionId}}"
           },
           "response": []
         },
         {
           "name": "Consultar historial academico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": ""
-            }
+            "url": "{{base_url}}/api/alumnos/me/historial"
           },
           "response": []
         }
@@ -239,29 +267,148 @@
       "item": [
         {
           "name": "Consultar periodo escolar activo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": ""
-            }
+            "url": "{{base_url}}/api/periodos/activo"
           },
           "response": []
         },
         {
-          "name": "Consultar avisos para alumnos",
+          "name": "Consultar avisos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/avisos",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "avisos"
-              ]
+            "url": "{{base_url}}/api/avisos"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Pruebas de error",
+      "item": [
+        {
+          "name": "401 - Sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{base_url}}/api/alumnos/me"
+          },
+          "response": []
+        },
+        {
+          "name": "403 - Origen CORS no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://origen-no-autorizado.invalid"
+              }
+            ],
+            "url": "{{base_url}}/api/alumnos/me"
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Inscripcion inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/alumnos/me/inscripciones/-1"
+          },
+          "response": []
+        },
+        {
+          "name": "409 - Seriacion bloqueada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.collectionVariables.set(\"token\", \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/alumnos/me/inscripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"claseIDs\":[{{claseBloqueadaId}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -274,9 +421,51 @@
     "bearer": [
       {
         "key": "token",
-        "value": "{{jwt_token}}",
+        "value": "{{token}}",
         "type": "string"
       }
     ]
-  }
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "claseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inscripcionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "matricula",
+      "value": "0021000101",
+      "type": "string"
+    },
+    {
+      "key": "contrasena",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "claseBloqueadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clasesInscritas",
+      "value": "[]",
+      "type": "string"
+    }
+  ]
 }
