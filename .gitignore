@@ -1,1 +1,9 @@
+
 *.properties
+
+#Permitir archivos de configuracion de ejemplo
+!application-example.properties
+!maven-wrapper.properties
+
+#Protege credenciales privadas
+application.properties
