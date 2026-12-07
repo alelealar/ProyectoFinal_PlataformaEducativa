@@ -1,5 +1,7 @@
 package com.example.PanelAdministrativo.controller;
-
+import com.example.PanelAdministrativo.service.PagoService;
+import java.util.List;
+import java.util.Map;
 import com.example.PanelAdministrativo.dto.AlumnoPerfilDTO;
 import com.example.PanelAdministrativo.dto.CambiarContrasenaDTO;
 import com.example.PanelAdministrativo.exception.WrongPasswordException;
@@ -21,10 +23,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class AlumnoApiController {
 
     private final AlumnoService alumnoService;
+    private final PagoService pagoService;
 
-    public AlumnoApiController(AlumnoService alumnoService) {
+    public AlumnoApiController(AlumnoService alumnoService, PagoService pagoService) {
         this.alumnoService = alumnoService;
+        this.pagoService = pagoService;
     }
+
 
     @GetMapping
     public AlumnoPerfilDTO perfil(@AuthenticationPrincipal Long alumnoId) {
@@ -55,4 +60,23 @@ public class AlumnoApiController {
         }
         return ResponseEntity.noContent().build();
     }
+    // Consultar pagos del alumno autenticado
+    @GetMapping("/pagos")
+    public List<Map<String, Object>> consultarPagos(@AuthenticationPrincipal Long alumnoId) {
+        return pagoService.obtenerPagosPorAlumno(alumnoId)
+                .stream()
+                .map(pago -> {
+                    Map<String, Object> datos = new java.util.HashMap<>();
+                    datos.put("id", pago.getId());
+                    datos.put("folio", pago.getFolio());
+                    datos.put("concepto", pago.getConcepto());
+                    datos.put("monto", pago.getMonto());
+                    datos.put("estado", pago.getEstado());
+                    datos.put("fechaPago", pago.getFechaPago());
+                    datos.put("metodoPago", pago.getMetodoPago());
+                    return datos;
+                })
+                .toList();
+    }
+
 }

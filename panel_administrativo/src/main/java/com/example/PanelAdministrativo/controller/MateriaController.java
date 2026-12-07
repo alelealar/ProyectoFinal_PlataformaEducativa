@@ -63,7 +63,7 @@ public class MateriaController {
         List<ClaseGestionDTO> todasLasClases = materiaService.obtenerClasesParaGestion();
         String estadoNormalizado = normalizarEstado(estado);
         String carreraSeleccionada = carrera == null ? "" : carrera.trim();
-        String busquedaNormalizada = busqueda.trim();
+        String busquedaNormalizada = busqueda== null? "" : busqueda.trim();
 
         List<String> carreras = todasLasClases.stream()
                 .map(ClaseGestionDTO::getCarrera)
