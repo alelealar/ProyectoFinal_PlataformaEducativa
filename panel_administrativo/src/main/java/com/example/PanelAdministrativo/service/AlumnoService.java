@@ -110,6 +110,19 @@ public class AlumnoService {
     }
 
     /**
+     * Guarda la URL de la foto de perfil del alumno.
+     *
+     * @param id identificador del alumno autenticado
+     * @param fotoUrl URL segura de la imagen en Cloudinary
+     */
+    public void actualizarFoto(Long id, String fotoUrl) {
+        Alumno alumno = alumnoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se ha encontrado al alumno con id: " + id));
+        alumno.setFotoUrl(fotoUrl);
+        alumnoRepository.save(alumno);
+    }
+
+    /**
      * Valida matrícula y contraseña del alumno. La comparación usa BCrypt.
      *
      * @return el alumno autenticado, o vacío si las credenciales no son válidas

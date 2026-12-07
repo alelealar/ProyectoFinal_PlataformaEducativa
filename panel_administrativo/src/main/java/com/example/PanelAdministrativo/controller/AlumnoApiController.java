@@ -1,5 +1,10 @@
 package com.example.PanelAdministrativo.controller;
+import com.example.PanelAdministrativo.service.FotoService;
 import com.example.PanelAdministrativo.service.PagoService;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Map;
 import com.example.PanelAdministrativo.dto.AlumnoPerfilDTO;
@@ -24,10 +29,12 @@ public class AlumnoApiController {
 
     private final AlumnoService alumnoService;
     private final PagoService pagoService;
+    private final FotoService fotoService;
 
-    public AlumnoApiController(AlumnoService alumnoService, PagoService pagoService) {
+    public AlumnoApiController(AlumnoService alumnoService, PagoService pagoService, FotoService fotoService) {
         this.alumnoService = alumnoService;
         this.pagoService = pagoService;
+        this.fotoService = fotoService;
     }
 
 
@@ -60,6 +67,15 @@ public class AlumnoApiController {
         }
         return ResponseEntity.noContent().build();
     }
+    // Sube la foto de perfil del alumno autenticado a Cloudinary y guarda su URL
+    @PostMapping(value = "/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, String> actualizarFoto(@AuthenticationPrincipal Long alumnoId,
+                                              @RequestParam("foto") MultipartFile foto) {
+        String fotoUrl = fotoService.subirFoto(foto);
+        alumnoService.actualizarFoto(alumnoId, fotoUrl);
+        return Map.of("fotoUrl", fotoUrl);
+    }
+
     // Consultar pagos del alumno autenticado
     @GetMapping("/pagos")
     public List<Map<String, Object>> consultarPagos(@AuthenticationPrincipal Long alumnoId) {

@@ -103,10 +103,32 @@
                         </article>
                     </div>
                 </section>
+
+                <section class="configurations config-section-card profile-photo">
+                    <header class="config-description">
+                        <h3><i class="fa-solid fa-camera"></i> Foto de perfil</h3>
+                        <span>PERFIL</span>
+                    </header>
+                    <div class="config-options config-options-row">
+                        <article>
+                            <i class="config-icons fa-solid fa-image"></i>
+                            <div class="option-info">
+                                <h4>Subir Foto de Perfil</h4>
+                                <p>Formatos JPG, PNG o WEBP de hasta 2 MB</p>
+                                <span id="foto-perfil-estado" class="foto-perfil-estado" aria-live="polite"></span>
+                            </div>
+                            <button type="button" class="action-link btn-subir-foto" id="btn-subir-foto" aria-label="Subir foto de perfil">
+                                <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                            </button>
+                            <input type="file" id="foto-perfil-input" accept="image/jpeg,image/png,image/webp" hidden>
+                        </article>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
 </main>
 <script src="js/theme.js"></script>
+<script src="js/ajustes.js"></script>
 </body>
 </html>
