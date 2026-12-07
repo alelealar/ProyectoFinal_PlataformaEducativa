@@ -23,7 +23,7 @@
     --text-primary: #1F2A44;
     --text-secondary: #4A5568;
     --text-muted: #4B5563;
-    --text-disabled: #A0AEC0;
+    --text-disabled: #6B7280;
     --text-on-primary: #FFFFFF;
 
     /* Estados y Retroalimentación */
@@ -38,14 +38,14 @@
     --status-warning-border: #D97706;
 
     --status-danger-bg: #FEE2E2;
-    --status-danger-text: #DC2626;
+    --status-danger-text: #B91C1C;
     --status-danger-border: #EF4444;
 
     /* Pastillas y Filtros (Pills) */
     --pill-bg-inactive: #E2E8F0;
     --pill-text-inactive: #475569;
     --pill-bg-active: #65A3D1;
-    --pill-text-active: #1A365D;
+    --pill-text-active: #0B1A30;
 
     /* Bordes */
     --border-color: #E2E8F0;
@@ -99,7 +99,7 @@ body.dark-mode,
     --text-primary: #FFFFFF;
     --text-secondary: #94A3B8;
     --text-muted: #94A3B8;
-    --text-disabled: #475569;
+    --text-disabled: #8593A8;
     --text-on-primary: #0B101D;
 
     --status-success-bg: #112A20;
