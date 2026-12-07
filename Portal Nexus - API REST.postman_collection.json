@@ -1,10 +1,11 @@
 {
   "info": {
-    "_postman_id": "14717c4b-78ad-439b-862a-444713924cb9",
+    "_postman_id": "c71a2481-33c6-4b2d-88e8-df744652027d",
     "name": "Portal Nexus - API REST",
+    "description": "Pruebas locales con datos del DataInitializer. Requiere periodo activo y catalogo inicial. No ejecutar sobre datos reales. La prueba de contrasena es negativa para conservar las credenciales del seeder. El error 403 comprueba CORS.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "57777117",
-    "description": "Pruebas locales con datos del DataInitializer. Requiere periodo activo y catalogo inicial. No ejecutar sobre datos reales. La prueba de contrasena es negativa para conservar las credenciales del seeder. El error 403 comprueba CORS."
+    "_exporter_id": "55499844",
+    "_collection_link": "https://go.postman.co/collection/55499844-c71a2481-33c6-4b2d-88e8-df744652027d?source=collection_link"
   },
   "item": [
     {
@@ -39,17 +40,16 @@
             }
           ],
           "request": {
-            "method": "POST",
             "auth": {
               "type": "noauth"
             },
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/sesiones",
             "body": {
               "mode": "raw",
               "raw": "{\"matricula\":\"{{matricula}}\",\"contrasena\":\"{{contrasena}}\"}",
@@ -58,6 +58,16 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sesiones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sesiones"
+              ]
             }
           },
           "response": []
@@ -83,7 +93,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me"
+              ]
+            }
           },
           "response": []
         },
@@ -108,7 +128,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/alumnos/me/contrasena",
             "body": {
               "mode": "raw",
               "raw": "{\"contrasenaActual\":\"incorrecta-de-prueba\",\"contrasenaNueva\":\"Prueba1234\"}",
@@ -117,6 +136,55 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/contrasena",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "contrasena"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar pagos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Lista de pagos recibida\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/pagos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "pagos"
+              ]
             }
           },
           "response": []
@@ -145,7 +213,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me/inscripciones"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/inscripciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "inscripciones"
+              ]
+            }
           },
           "response": []
         },
@@ -176,7 +255,16 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/clases"
+            "url": {
+              "raw": "{{base_url}}/api/clases",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clases"
+              ]
+            }
           },
           "response": []
         },
@@ -207,7 +295,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/alumnos/me/inscripciones",
             "body": {
               "mode": "raw",
               "raw": "{\"claseIDs\":[{{claseId}}]}",
@@ -216,6 +303,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/inscripciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "inscripciones"
+              ]
             }
           },
           "response": []
@@ -236,7 +335,19 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me/inscripciones/{{inscripcionId}}"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/inscripciones/{{inscripcionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "inscripciones",
+                "{{inscripcionId}}"
+              ]
+            }
           },
           "response": []
         },
@@ -256,7 +367,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me/historial"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/historial",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "historial"
+              ]
+            }
           },
           "response": []
         }
@@ -281,7 +403,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/periodos/activo"
+            "url": {
+              "raw": "{{base_url}}/api/periodos/activo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "periodos",
+                "activo"
+              ]
+            }
           },
           "response": []
         },
@@ -301,7 +433,16 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/avisos"
+            "url": {
+              "raw": "{{base_url}}/api/avisos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "avisos"
+              ]
+            }
           },
           "response": []
         }
@@ -324,12 +465,22 @@
             }
           ],
           "request": {
-            "method": "GET",
             "auth": {
               "type": "noauth"
             },
+            "method": "GET",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me"
+              ]
+            }
           },
           "response": []
         },
@@ -354,7 +505,17 @@
                 "value": "https://origen-no-autorizado.invalid"
               }
             ],
-            "url": "{{base_url}}/api/alumnos/me"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me"
+              ]
+            }
           },
           "response": []
         },
@@ -374,7 +535,19 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{base_url}}/api/alumnos/me/inscripciones/-1"
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/inscripciones/-1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "inscripciones",
+                "-1"
+              ]
+            }
           },
           "response": []
         },
@@ -400,7 +573,6 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/api/alumnos/me/inscripciones",
             "body": {
               "mode": "raw",
               "raw": "{\"claseIDs\":[{{claseBloqueadaId}}]}",
@@ -409,6 +581,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alumnos/me/inscripciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "alumnos",
+                "me",
+                "inscripciones"
+              ]
             }
           },
           "response": []
@@ -425,47 +609,39 @@
         "type": "string"
       }
     ]
-  },
+ },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8080",
-      "type": "string"
+      "value": "http://localhost:8080"
     },
     {
       "key": "token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "claseId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "inscripcionId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "matricula",
-      "value": "0021000101",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "contrasena",
-      "value": "123456",
-      "type": "string"
-    },
-    {
-      "key": "claseBloqueadaId",
-      "value": "",
-      "type": "string"
+      "value": "123456"
     },
     {
       "key": "clasesInscritas",
-      "value": "[]",
-      "type": "string"
+      "value": "[]"
+    },
+    {
+      "key": "matricula",
+      "value": "0021000101"
+    },
+    {
+      "key": "claseId",
+      "value": ""
+    },
+    {
+      "key": "inscripcionId",
+      "value": ""
+    },
+    {
+      "key": "claseBloqueadaId",
+      "value": ""
     }
   ]
 }

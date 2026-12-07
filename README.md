@@ -295,16 +295,14 @@ Las pruebas deben ejecutarse en una base de datos local con los datos de prueba 
 
 ### Resultados de las pruebas
 
-En la ejecución local realizada el 5 de diciembre de 2026 mediante Collection Runner se obtuvieron los siguientes resultados:
+En la ejecución local realizada el 7 de diciembre de 2026 mediante Collection Runner se obtuvieron los siguientes resultados:
 
 | Resultado | Cantidad |
 |---|---|
-| Peticiones ejecutadas | 14 |
-| Pruebas aprobadas | 18 |
+| Peticiones ejecutadas | 15 |
+| Pruebas aprobadas | 20 |
 | Pruebas fallidas | 0 |
 | Errores de ejecución | 0 |
-
----
 
 ## Estructura del proyecto
 
@@ -333,8 +331,11 @@ ProyectoFinal_PlataformaEducativa/
 │   │   ├── auth.js
 │   │   ├── carga.js
 │   │   ├── config.js
+│   │   ├── historial.js
 │   │   ├── horario.js
+│   │   └── pagos.js
 │   │   └── theme.js
+│   │ 
 │   ├── index.html
 │   ├── login.html
 │   ├── inicio.html

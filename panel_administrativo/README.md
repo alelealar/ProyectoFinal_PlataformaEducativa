@@ -83,7 +83,7 @@ Para comprobar el funcionamiento de la API REST, importar en Postman la colecci�
 
 [Portal Nexus - API REST](../Portal%20Nexus%20-%20API%20REST.postman_collection.json)
 
-La colección contiene 14 peticiones y 18 pruebas automatizadas, incluyendo la autenticación, consulta de información académica, inscripciones y validación de errores HTTP.
+La colección contiene 15 peticiones y 20 pruebas automatizadas, incluyendo la autenticación, consulta de información académica, inscripciones y validación de errores HTTP.
 
 Las variables de colección permiten guardar automáticamente el token JWT y los identificadores necesarios para ejecutar las peticiones sin modificar los valores manualmente.
 

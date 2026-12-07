@@ -1,4 +1,5 @@
 package com.example.PanelAdministrativo.service;
+
 import com.example.PanelAdministrativo.exception.BusinessRuleException;
 import com.example.PanelAdministrativo.model.Pago;
 import com.example.PanelAdministrativo.repository.PagoRepository;
@@ -6,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
+import java.util.List;
 
 @Service
 public class PagoService {
@@ -24,9 +26,15 @@ public class PagoService {
     }
 
     //pagos por id alumno
+    public List<Pago> obtenerPagosPorAlumno(Long alumnoId){
+        return pagoRepository.findByAlumno_Id(alumnoId);
+    }
 
 
     //pagos por id periodo
+    public List<Pago> obtenerPagosPorPeriodo(Long periodoId){
+        return pagoRepository.findByPeriodoEscolar_Id(periodoId);
+    }
 
 
     public Optional<Pago> actualizarPago(Long id, Pago pago){
